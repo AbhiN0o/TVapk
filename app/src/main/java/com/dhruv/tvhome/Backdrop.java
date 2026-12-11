@@ -5,10 +5,7 @@ import android.view.View;
 
 import java.util.ArrayList;
 
-/**
- * Holds the 3-layer wallpaper bundle (wall, blur, fg occlusion, drifting clouds) PLUS
- * scene-reactive clock tint colors and dynamic ambient FX mode, cross-fading smoothly.
- */
+/** Holds the current wallpaper, blurred glass texture, foreground depth cutout, and tint metadata. */
 final class Backdrop {
 
     Bitmap wall;
@@ -21,10 +18,9 @@ final class Backdrop {
     Bitmap prevFg;
     Bitmap prevClouds;
 
-    int accentPrimary = 0xFFE8F4FF;
-    int accentSecondary = 0xFF9AC8FF;
-    int dynamicFx = 0;
-    boolean reactsToFocusApp = false;
+    int tintRgb = 0xFFEAF2FF;
+    boolean liveShader = false;
+    int shaderIndex = 0;
 
     float fade = 1f;
 
@@ -32,7 +28,7 @@ final class Backdrop {
     private final Spring spring;
 
     Backdrop() {
-        spring = new Spring(32f, 1f, 0.004f, new Spring.Listener() {
+        spring = new Spring(30f, 1f, 0.004f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {
                 fade = v;
@@ -61,11 +57,10 @@ final class Backdrop {
     }
 
     void set(Bitmap newWall, Bitmap newBlur, Bitmap newFg, Bitmap newClouds,
-             int accent1, int accent2, int dynFx, boolean focusReactive, boolean animate) {
-        accentPrimary = accent1;
-        accentSecondary = accent2;
-        dynamicFx = dynFx;
-        reactsToFocusApp = focusReactive;
+             int tint, boolean isLiveShader, int sIdx, boolean animate) {
+        tintRgb = tint;
+        liveShader = isLiveShader;
+        shaderIndex = sIdx;
 
         if (!animate || wall == null) {
             wall = newWall;

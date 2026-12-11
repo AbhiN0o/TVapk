@@ -20,12 +20,12 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Layer 1: Reactive iOS 26 Stretched Liquid Glass Clock.
+ * Layer 1: Mature Apple iOS 26 / visionOS Stretched Liquid Glass Clock.
  *
- * Reacts directly to the active Dynamic Layered World (Black Hole molten gold, Cyberpunk
- * neon cyan/magenta, Blood Moon crimson, Portal turquoise, Aurora emerald) OR to your
- * focused app's accent color on Liquid Obsidian — with a subtle breathing light caustic
- * gliding across the glass rim!
+ * Uses optical 1.07x wallpaper refraction clipped inside the elongated numeral Path,
+ * restrained neutral crystal-pearl glass fill (picking up only a refined whisper of
+ * the wallpaper's natural color temperature — never garish neon), and a crisp hairline
+ * specular catchlight edge.
  */
 final class DepthClockView extends View {
 
@@ -58,45 +58,32 @@ final class DepthClockView extends View {
     private int clockStyle = Prefs.CLOCK_LIQUID_GLASS;
     private int clockStretch = Prefs.STRETCH_IOS26;
     private int clockLayout = Prefs.LAYOUT_CENTER_DEPTH;
-    private boolean reactiveOn = true;
+    private boolean showGreeting = false;
     private boolean shelfShown;
     private boolean pathDirty = true;
     private boolean shaderDirty = true;
     private int lastW, lastH;
-
-    private int focusAccent = 0xFFE8F4FF;
-    private float lightPhase = 0.5f;
-    private float navPulse = 0f;
-    private final Spring navPulseSpring;
 
     DepthClockView(Context c, Backdrop backdrop) {
         super(c);
         this.backdrop = backdrop;
 
         shadowPaint.setStyle(Paint.Style.FILL);
-        shadowPaint.setColor(0x46000000);
+        shadowPaint.setColor(0x40000000);
         glassFillPaint.setStyle(Paint.Style.FILL);
         innerGlowPaint.setStyle(Paint.Style.FILL);
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeJoin(Paint.Join.ROUND);
 
-        subPaint.setColor(0xE8FFFFFF);
+        subPaint.setColor(0xDEFFFFFF);
         subPaint.setTypeface(Fonts.semibold());
-        subPaint.setLetterSpacing(0.08f);
-        subPaint.setShadowLayer(Ui.uf(14f), 0f, Ui.uf(2f), 0x88000000);
+        subPaint.setLetterSpacing(0.14f);
+        subPaint.setShadowLayer(Ui.uf(14f), 0f, Ui.uf(2f), 0x80000000);
 
-        greetPaint.setColor(0xC8FFFFFF);
+        greetPaint.setColor(0xB8FFFFFF);
         greetPaint.setTypeface(Fonts.light());
         greetPaint.setLetterSpacing(0.08f);
-        greetPaint.setShadowLayer(Ui.uf(14f), 0f, Ui.uf(2f), 0x88000000);
-
-        navPulseSpring = new Spring(180f, 0.85f, 0.008f, new Spring.Listener() {
-            @Override
-            public void onSpring(float v) {
-                navPulse = Ui.clamp01(v);
-                invalidate();
-            }
-        });
+        greetPaint.setShadowLayer(Ui.uf(14f), 0f, Ui.uf(2f), 0x80000000);
 
         applyStyle();
         refreshTime();
@@ -119,11 +106,11 @@ final class DepthClockView extends View {
         shader = null;
     }
 
-    void setStyle(int style, int stretch, int layout, boolean reactive) {
+    void setStyle(int style, int stretch, int layout, boolean greeting) {
         this.clockStyle = style;
         this.clockStretch = stretch;
         this.clockLayout = layout;
-        this.reactiveOn = reactive;
+        this.showGreeting = greeting;
         applyStyle();
         pathDirty = true;
         shaderDirty = true;
@@ -133,33 +120,6 @@ final class DepthClockView extends View {
     void onWallpaperUpdated() {
         shaderDirty = true;
         invalidate();
-    }
-
-    /** Called when user navigates across dock apps — subtly tints & pulses the reactive glass clock! */
-    void setFocusAccent(int accentColor, boolean pulse) {
-        if (accentColor != focusAccent) {
-            focusAccent = accentColor;
-            if (reactiveOn && backdrop.reactsToFocusApp) {
-                backdrop.accentPrimary = blend(0xFFFFFFFF, accentColor, 0.45f);
-                backdrop.accentSecondary = accentColor;
-                shaderDirty = true;
-            }
-        }
-        if (pulse && reactiveOn) {
-            navPulseSpring.set(1f);
-            navPulseSpring.animateTo(0f);
-        } else if (shaderDirty) {
-            invalidate();
-        }
-    }
-
-    /** Gentle ~24fps phase from DynamicEffectLayer to subtly breathe the specular rim light. */
-    void setLightPhase(float phase01) {
-        if (!reactiveOn) return;
-        if (Math.abs(phase01 - lightPhase) > 0.03f) {
-            lightPhase = phase01;
-            invalidate();
-        }
     }
 
     void setShelfShown(boolean shown) {
@@ -212,9 +172,9 @@ final class DepthClockView extends View {
         measurePaint.setTextSize(Ui.uf(240f));
         measurePaint.setLetterSpacing(clockStretch == Prefs.STRETCH_CLASSIC ? -0.02f : -0.045f);
 
-        greetPaint.setTextSize(Ui.uf(23f));
-        subPaint.setTextSize(Ui.uf(25f));
-        rimPaint.setStrokeWidth(Ui.uf(clockStyle == Prefs.CLOCK_ULTRA_THIN ? 1.8f : 2.8f));
+        greetPaint.setTextSize(Ui.uf(21f));
+        subPaint.setTextSize(Ui.uf(21f));
+        rimPaint.setStrokeWidth(Ui.uf(clockStyle == Prefs.CLOCK_ULTRA_THIN ? 1.5f : 2.1f));
     }
 
     @Override
@@ -240,11 +200,11 @@ final class DepthClockView extends View {
             targetH = h * (clockStretch == Prefs.STRETCH_CLASSIC ? 0.21f : 0.30f);
             aspectStretch = clockStretch == Prefs.STRETCH_CLASSIC ? 1.0f : 1.48f;
         } else if (clockStretch == Prefs.STRETCH_ULTRA_TALL) {
-            targetH = h * (shelfShown ? 0.34f : 0.51f);
-            aspectStretch = 1.92f;
+            targetH = h * (shelfShown ? 0.34f : 0.50f);
+            aspectStretch = 1.90f;
         } else if (clockStretch == Prefs.STRETCH_IOS26) {
-            targetH = h * (shelfShown ? 0.31f : 0.45f);
-            aspectStretch = 1.62f;
+            targetH = h * (shelfShown ? 0.30f : 0.44f);
+            aspectStretch = 1.60f;
         } else {
             targetH = h * (shelfShown ? 0.24f : 0.29f);
             aspectStretch = 1.05f;
@@ -252,12 +212,12 @@ final class DepthClockView extends View {
 
         float scaleY = targetH / pathBounds.height();
         float scaleX = scaleY / aspectStretch;
-        float maxW = w * (center ? 0.78f : 0.44f);
+        float maxW = w * (center ? 0.76f : 0.44f);
         if (pathBounds.width() * scaleX > maxW) scaleX = maxW / pathBounds.width();
 
         float finalW = pathBounds.width() * scaleX;
         float left = center ? (w - finalW) * 0.5f : Ui.uf(86f);
-        float top = center ? (h * (shelfShown ? 0.115f : 0.140f)) : Ui.uf(108f);
+        float top = center ? (h * (shelfShown ? 0.115f : 0.135f)) : Ui.uf(108f);
 
         stretchMatrix.reset();
         stretchMatrix.postTranslate(-pathBounds.left, -pathBounds.top);
@@ -271,36 +231,27 @@ final class DepthClockView extends View {
     private void rebuildGlassShaders() {
         shaderDirty = false;
         float finalH = Math.max(1f, pathBounds.height());
-
-        int p1 = reactiveOn ? backdrop.accentPrimary : 0xFFEAF4FF;
-        int p2 = reactiveOn ? backdrop.accentSecondary : 0xFF9AC8FF;
+        // Restrained 16% natural temperature kiss from the wallpaper — never neon!
+        int subtleTint = blend(0xFFFFFFFF, backdrop.tintRgb, 0.22f);
 
         if (clockStyle == Prefs.CLOCK_CRISP) {
-            int cTop = withAlpha(blend(0xFFFFFFFF, p1, 0.22f), 240);
-            int cBot = withAlpha(blend(0xFFE8F2FF, p2, 0.35f), 192);
             glassFillPaint.setShader(new LinearGradient(0, pathBounds.top, 0, pathBounds.bottom,
-                    new int[]{cTop, cBot}, null, Shader.TileMode.CLAMP));
+                    new int[]{0xF0FFFFFF, withAlpha(subtleTint, 200)}, null, Shader.TileMode.CLAMP));
             innerGlowPaint.setShader(null);
             rimPaint.setShader(new LinearGradient(pathBounds.left, pathBounds.top, pathBounds.right, pathBounds.bottom,
-                    new int[]{withAlpha(p1, 140), withAlpha(p2, 55)}, null, Shader.TileMode.CLAMP));
+                    new int[]{0x66FFFFFF, 0x1AFFFFFF}, null, Shader.TileMode.CLAMP));
         } else {
-            // Reactive Liquid Glass fill: crystal pearl top -> refracted scene tint mid -> glowing horizon under-bounce!
-            int g0 = withAlpha(blend(0xFFFFFFFF, p1, 0.24f), 148);
-            int g1 = withAlpha(blend(0xFFEEF6FF, p1, 0.45f), 84);
-            int g2 = withAlpha(blend(0xFFCAE2FF, p2, 0.60f), 46);
-            int g3 = withAlpha(p2, 112); // Luminous under-bounce glow coming up from Black Hole / Neon City / Aurora!
+            // Pure Apple iOS 26 / visionOS crystal Liquid Glass!
             glassFillPaint.setShader(new LinearGradient(0, pathBounds.top, 0, pathBounds.bottom,
-                    new int[]{g0, g1, g2, g3}, new float[]{0f, 0.38f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x96FFFFFF, withAlpha(subtleTint, 92), withAlpha(subtleTint, 44), 0x42FFFFFF},
+                    new float[]{0f, 0.40f, 0.76f, 1f}, Shader.TileMode.CLAMP));
 
-            innerGlowPaint.setShader(new LinearGradient(0, pathBounds.top, 0, pathBounds.top + finalH * 0.34f,
-                    new int[]{withAlpha(blend(0xFFFFFFFF, p1, 0.3f), 96), 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            innerGlowPaint.setShader(new LinearGradient(0, pathBounds.top, 0, pathBounds.top + finalH * 0.30f,
+                    new int[]{0x52FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
 
-            rimPaint.setShader(new LinearGradient(pathBounds.left, pathBounds.top, pathBounds.right * 0.7f, pathBounds.bottom,
-                    new int[]{withAlpha(blend(0xFFFFFFFF, p1, 0.35f), 235),
-                            withAlpha(p1, 115),
-                            withAlpha(p2, 195),
-                            withAlpha(p1, 110)},
-                    new float[]{0f, 0.36f, 0.74f, 1f}, Shader.TileMode.CLAMP));
+            rimPaint.setShader(new LinearGradient(pathBounds.left, pathBounds.top, pathBounds.right * 0.6f, pathBounds.bottom,
+                    new int[]{0xD8FFFFFF, 0x46FFFFFF, withAlpha(subtleTint, 128), 0x38FFFFFF},
+                    new float[]{0f, 0.38f, 0.74f, 1f}, Shader.TileMode.CLAMP));
         }
     }
 
@@ -317,31 +268,33 @@ final class DepthClockView extends View {
         if (shaderDirty) rebuildGlassShaders();
 
         String subLine = dateText.toUpperCase(Locale.getDefault());
-        if (!weatherText.isEmpty()) subLine = subLine + "   \u00B7   " + weatherText;
+        if (!weatherText.isEmpty()) subLine = subLine + "   \u00B7   " + weatherText.toUpperCase(Locale.getDefault());
 
         boolean center = clockLayout == Prefs.LAYOUT_CENTER_DEPTH;
         if (center) {
             float cx = w * 0.50f;
-            float subY = Math.max(Ui.uf(80f), pathBounds.top - Ui.uf(24f));
-            if (!greetingText.isEmpty()) {
+            float subY = Math.max(Ui.uf(76f), pathBounds.top - Ui.uf(24f));
+            if (showGreeting && !greetingText.isEmpty()) {
                 float gw = greetPaint.measureText(greetingText);
-                canvas.drawText(greetingText, cx - gw * 0.5f, subY - Ui.uf(32f), greetPaint);
+                canvas.drawText(greetingText, cx - gw * 0.5f, subY - Ui.uf(30f), greetPaint);
             }
             float sw = subPaint.measureText(subLine);
             canvas.drawText(subLine, cx - sw * 0.5f, subY, subPaint);
         } else {
             float x = Ui.uf(86f);
-            if (!greetingText.isEmpty()) canvas.drawText(greetingText, x, pathBounds.top - Ui.uf(16f), greetPaint);
-            canvas.drawText(subLine, x + Ui.uf(4f), pathBounds.bottom + Ui.uf(42f), subPaint);
+            if (showGreeting && !greetingText.isEmpty()) {
+                canvas.drawText(greetingText, x, pathBounds.top - Ui.uf(16f), greetPaint);
+            }
+            canvas.drawText(subLine, x + Ui.uf(4f), pathBounds.bottom + Ui.uf(40f), subPaint);
         }
 
         // 1. Soft Ambient Depth Shadow
         canvas.save();
-        canvas.translate(0f, Ui.uf(10f));
+        canvas.translate(0f, Ui.uf(9f));
         canvas.drawPath(stretchedPath, shadowPaint);
         canvas.restore();
 
-        // 2. Optical Wallpaper Refraction clipped inside stretched glass digits
+        // 2. Optical 1.07x Wallpaper Refraction clipped inside stretched glass digits
         if (backdrop.blur != null && clockStyle != Prefs.CLOCK_CRISP) {
             if (backdrop.blur != shaderBmp) {
                 shaderBmp = backdrop.blur;
@@ -353,19 +306,13 @@ final class DepthClockView extends View {
             shaderMatrix.setScale(sx, sy);
             shaderMatrix.postTranslate(-w * 0.035f, -h * 0.035f);
             shader.setLocalMatrix(shaderMatrix);
-            refractPaint.setAlpha(190);
+            refractPaint.setAlpha(185);
             canvas.drawPath(stretchedPath, refractPaint);
         }
 
-        // 3. Reactive Translucent Liquid Glass Fill + Upper Sheen
+        // 3. Crystal Liquid Glass Fill + Upper Specular Catchlight + Hairline Edge
         canvas.drawPath(stretchedPath, glassFillPaint);
         if (clockStyle != Prefs.CLOCK_CRISP) canvas.drawPath(stretchedPath, innerGlowPaint);
-
-        // 4. Reactive Specular Glass Rim — breathes softly with Dynamic Wallpaper light & Dock Navigation!
-        int rimAlpha = reactiveOn
-                ? Math.min(255, (int) (185 + 48 * lightPhase + 60 * navPulse))
-                : 215;
-        rimPaint.setAlpha(rimAlpha);
         canvas.drawPath(stretchedPath, rimPaint);
     }
 

@@ -21,13 +21,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * High-res UHD photography loader with two galleries:
- *   1. CURATED DEPTH GALLERY (12 hand-picked dark/dramatic UHD scenic photos built with
- *      clean sky-vs-mountain/skyline horizons specifically for the stretched depth clock!)
- *   2. BING DAILY UHD ARCHIVE (fresh daily landscapes)
+ * Curated Editorial UHD Depth Photography Gallery + Upgraded 480x270 Edge-Guided
+ * Sky-Aware Depth Mask Extractor.
  *
- * Every loaded photo is disk-cached for instant offline reuse and automatically processed
- * through our feathered Sky-Aware Depth Mask Extractor!
+ * Every photograph in CURATED is specifically chosen for:
+ *  - Mature, moody, architectural / alpine luxury tone (dark rooms & 4K TV panels)
+ *  - Clean open sky in the upper ~40% with a crisp mountain peak, basalt cliff,
+ *    volcanic ridge, or architectural spire rising into the lower half of the clock
+ *  - Full local disk caching so wallpapers load instantaneously even offline
  */
 final class OnlineWallpapers {
 
@@ -35,73 +36,81 @@ final class OnlineWallpapers {
         final String id;
         final String title;
         final String url;
-        final int accent1;
-        final int accent2;
+        final int tintRgb;
 
-        Entry(String id, String title, String url, int accent1, int accent2) {
+        Entry(String id, String title, String url, int tintRgb) {
             this.id = id;
             this.title = title;
             this.url = url;
-            this.accent1 = accent1;
-            this.accent2 = accent2;
+            this.tintRgb = tintRgb;
         }
     }
 
-    /** 12 hand-picked, verified ultra-aesthetic UHD scenic depth photographs! */
+    /** 16 mature, museum-grade UHD landscapes curated specifically for Depth Clock layering! */
     static final Entry[] CURATED = {
-            new Entry("cur_01", "Starry Alpine Summit",
-                    "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=85",
-                    0xFFD8EEFF, 0xFF6B9EFF),
-            new Entry("cur_02", "Dolomites Milky Way",
-                    "https://images.unsplash.com/photo-1475274047050-1d0c0975c63e?auto=format&fit=crop&w=1920&q=85",
-                    0xFFD0E4FF, 0xFF8C7BFF),
-            new Entry("cur_03", "Swiss Alps Above Clouds",
-                    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1920&q=85",
-                    0xFFEAF4FF, 0xFF7CB4FF),
-            new Entry("cur_04", "Yosemite Granite Peaks",
-                    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85",
-                    0xFFFFE4C4, 0xFF8BA8D6),
-            new Entry("cur_05", "Cyberpunk Tokyo Rain",
-                    "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1920&q=85",
-                    0xFF66F0FF, 0xFFFF52D9),
-            new Entry("cur_06", "Alpenglow Mountain Mirror",
-                    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85",
-                    0xFFFFDFC8, 0xFF82B8E8),
-            new Entry("cur_07", "Milky Way Silhouette",
-                    "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=1920&q=85",
-                    0xFFD8D0FF, 0xFF5C88FF),
-            new Entry("cur_08", "Shibuya Golden Dusk",
-                    "https://images.unsplash.com/photo-1492571350019-22de08371fd3?auto=format&fit=crop&w=1920&q=85",
-                    0xFFFFCFA0, 0xFFFF7A6B),
-            new Entry("cur_09", "Namib Golden Dunes",
-                    "https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=1920&q=85",
-                    0xFFFFDFB0, 0xFFE68A4C),
-            new Entry("cur_10", "Night Mountain Horizon",
-                    "https://images.unsplash.com/photo-1502657877623-f66bf489d236?auto=format&fit=crop&w=1920&q=85",
-                    0xFFC8E4FF, 0xFF6284D6),
-            new Entry("cur_11", "Black Forest Morning Mist",
-                    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=85",
-                    0xFFD4F5E0, 0xFF62B88C),
-            new Entry("cur_12", "Dark Obsidian Abstract",
-                    "https://images.unsplash.com/photo-1620207418302-439b387441b0?auto=format&fit=crop&w=1920&q=85",
-                    0xFFD8E8FF, 0xFF8874FF)
+            new Entry("ed_01", "Matterhorn Nocturne",
+                    "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=88",
+                    0xFFC8DEFF),
+            new Entry("ed_02", "Swiss Alps Above Clouds",
+                    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1920&q=88",
+                    0xFFDCEBFF),
+            new Entry("ed_03", "Yosemite Granite Monolith",
+                    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=88",
+                    0xFFEEDCC8),
+            new Entry("ed_04", "Dolomites Starlight Ridge",
+                    "https://images.unsplash.com/photo-1475274047050-1d0c0975c63e?auto=format&fit=crop&w=1920&q=88",
+                    0xFFD2E0FF),
+            new Entry("ed_05", "Icelandic Basalt Highlands",
+                    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=88",
+                    0xFFD6E4D8),
+            new Entry("ed_06", "Patagonia Misty Spire",
+                    "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1920&q=88",
+                    0xFFDCE6F2),
+            new Entry("ed_07", "Alpenglow Valley Mirror",
+                    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=88",
+                    0xFFF0D9C8),
+            new Entry("ed_08", "Arctic Fjord Twilight",
+                    "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=88",
+                    0xFFC2F5E4),
+            new Entry("ed_09", "Milky Way Peak Silhouette",
+                    "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=1920&q=88",
+                    0xFFD4D0FF),
+            new Entry("ed_10", "Tokyo Rain Architecture",
+                    "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1920&q=88",
+                    0xFFD0E4F8),
+            new Entry("ed_11", "Namib Twilight Dunes",
+                    "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=88",
+                    0xFFF2D6B8),
+            new Entry("ed_12", "Night Mountain Horizon",
+                    "https://images.unsplash.com/photo-1502657877623-f66bf489d236?auto=format&fit=crop&w=1920&q=88",
+                    0xFFC8DCFA),
+            new Entry("ed_13", "Nordic Forest Mist",
+                    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=88",
+                    0xFFD2E8DC),
+            new Entry("ed_14", "Kyoto Dusk Silhouette",
+                    "https://images.unsplash.com/photo-1492571350019-22de08371fd3?auto=format&fit=crop&w=1920&q=88",
+                    0xFFF4D4BE),
+            new Entry("ed_15", "Volcanic Ridge Dusk",
+                    "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1920&q=88",
+                    0xFFEAD4C4),
+            new Entry("ed_16", "Minimalist Dark Ocean",
+                    "https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1920&q=88",
+                    0xFFC8E2F4)
     };
 
     private static List<Entry> bingCatalog = new ArrayList<>();
     private static long bingFetchedAt = 0L;
-    private static String lastTitle = "Starry Alpine Summit";
-    private static int lastAccent1 = 0xFFE8F4FF;
-    private static int lastAccent2 = 0xFF9AC8FF;
+    private static String lastTitle = CURATED[0].title;
+    private static int lastTint = CURATED[0].tintRgb;
 
     private OnlineWallpapers() {
     }
 
     static String currentTitle() { return lastTitle; }
-    static int lastAccentPrimary() { return lastAccent1; }
-    static int lastAccentSecondary() { return lastAccent2; }
+    static int lastTintRgb() { return lastTint; }
 
     static File cacheDir(Context c) {
-        File d = c.getExternalFilesDir("wallpapers_uhd");
+        File d = c.getExternalFilesDir("wallpapers_editorial");
         if (d != null && !d.exists()) {
             //noinspection ResultOfMethodCallIgnored
             d.mkdirs();
@@ -109,12 +118,10 @@ final class OnlineWallpapers {
         return d;
     }
 
-    /** Loads curated UHD depth photo #index (disk-cached). Null only if offline & uncached. */
     static Bitmap loadCurated(Context c, int index, int w, int h) {
         Entry e = CURATED[Math.floorMod(index, CURATED.length)];
         lastTitle = e.title;
-        lastAccent1 = e.accent1;
-        lastAccent2 = e.accent2;
+        lastTint = e.tintRgb;
         File dir = cacheDir(c);
         File cached = dir != null ? new File(dir, e.id + ".jpg") : null;
         if (cached != null && cached.exists() && cached.length() > 15000) {
@@ -122,29 +129,27 @@ final class OnlineWallpapers {
             if (b != null) return b;
         }
         if (cached != null && downloadTo(e.url, cached)) {
-            pruneCache(dir, 28);
+            pruneCache(dir, 32);
             Bitmap b = Wallpapers.fromPhoto(cached, w, h);
             if (b != null) return b;
         }
         return fallbackCached(dir, index, w, h);
     }
 
-    /** Loads Bing Daily UHD wallpaper #index. */
     static Bitmap loadDailyBing(Context c, int index, int w, int h) {
         ensureBingCatalog();
         File dir = cacheDir(c);
         if (!bingCatalog.isEmpty()) {
             Entry e = bingCatalog.get(Math.floorMod(index, bingCatalog.size()));
             lastTitle = e.title;
-            lastAccent1 = 0xFFEAF4FF;
-            lastAccent2 = 0xFF9AC4FF;
+            lastTint = 0xFFDCEBFF;
             File cached = dir != null ? new File(dir, "bing_" + e.id + ".jpg") : null;
             if (cached != null && cached.exists() && cached.length() > 15000) {
                 Bitmap b = Wallpapers.fromPhoto(cached, w, h);
                 if (b != null) return b;
             }
             if (cached != null && downloadTo(e.url, cached)) {
-                pruneCache(dir, 28);
+                pruneCache(dir, 32);
                 Bitmap b = Wallpapers.fromPhoto(cached, w, h);
                 if (b != null) return b;
             }
@@ -214,9 +219,7 @@ final class OnlineWallpapers {
                         : (relUrl.startsWith("http") ? relUrl : ("https://www.bing.com" + relUrl));
                 if (fullUrl.isEmpty()) continue;
                 String key = !startDate.isEmpty() ? startDate : ("img_" + i + "_" + idx);
-                if (!out.containsKey(key)) {
-                    out.put(key, new Entry(key, title, fullUrl, 0xFFEAF4FF, 0xFF9AC4FF));
-                }
+                if (!out.containsKey(key)) out.put(key, new Entry(key, title, fullUrl, 0xFFDCEBFF));
             }
         } catch (Throwable ignored) {
         } finally {
@@ -233,7 +236,7 @@ final class OnlineWallpapers {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setInstanceFollowRedirects(true);
             conn.setConnectTimeout(6500);
-            conn.setReadTimeout(9000);
+            conn.setReadTimeout(9500);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             if (conn.getResponseCode() != 200) return false;
             is = conn.getInputStream();
@@ -285,29 +288,39 @@ final class OnlineWallpapers {
         }
     }
 
-    /** Sky-Aware Depth Mask Extractor: cuts clean foreground peaks/skylines to overlap the stretched clock! */
+    /**
+     * Studio-Grade 480x270 Edge-Guided Sky-Aware Depth Cutout:
+     * Uses vertical luminance/chroma gradient stopping + morphological closing so crisp
+     * mountain ridges & spires cleanly overlap the stretched Liquid Glass clock with zero
+     * jagged blocks or noisy sky speckles.
+     */
     static Bitmap extractDepthForeground(Bitmap photo) {
         if (photo == null) return null;
         try {
-            int mw = 320;
-            int mh = 180;
+            int mw = 480;
+            int mh = 270;
             Bitmap small = Bitmap.createScaledBitmap(photo, mw, mh, true);
             int[] px = new int[mw * mh];
             small.getPixels(px, 0, mw, 0, 0, mw, mh);
             small.recycle();
 
-            long sr = 0, sg = 0, sb = 0;
-            int topRows = Math.max(3, mh / 20);
-            int cnt = mw * topRows;
-            for (int i = 0; i < cnt; i++) {
-                int c = px[i];
-                sr += (c >> 16) & 255;
-                sg += (c >> 8) & 255;
-                sb += c & 255;
+            // Sample top-border sky reference per-column (handles horizontal sunset gradients!)
+            int[] colSkyR = new int[mw];
+            int[] colSkyG = new int[mw];
+            int[] colSkyB = new int[mw];
+            int sampleRows = 8;
+            for (int x = 0; x < mw; x++) {
+                int sr = 0, sg = 0, sb = 0;
+                for (int y = 0; y < sampleRows; y++) {
+                    int c = px[y * mw + x];
+                    sr += (c >> 16) & 255;
+                    sg += (c >> 8) & 255;
+                    sb += c & 255;
+                }
+                colSkyR[x] = sr / sampleRows;
+                colSkyG[x] = sg / sampleRows;
+                colSkyB[x] = sb / sampleRows;
             }
-            int skyR = (int) (sr / cnt);
-            int skyG = (int) (sg / cnt);
-            int skyB = (int) (sb / cnt);
 
             boolean[] isSky = new boolean[mw * mh];
             int[] queue = new int[mw * mh];
@@ -317,7 +330,7 @@ final class OnlineWallpapers {
                 queue[tail++] = x;
             }
 
-            int maxY = (int) (mh * 0.58f);
+            int maxY = (int) (mh * 0.60f);
             while (head < tail) {
                 int idx = queue[head++];
                 int x = idx % mw;
@@ -341,17 +354,17 @@ final class OnlineWallpapers {
                     int nb = nc & 255;
 
                     int dLocal = Math.abs(nr - cr) + Math.abs(ng - cg) + Math.abs(nb - cb);
-                    int dGlobal = Math.abs(nr - skyR) + Math.abs(ng - skyG) + Math.abs(nb - skyB);
-                    if (dLocal < 30 && dGlobal < 130) {
+                    int dColSky = Math.abs(nr - colSkyR[xx]) + Math.abs(ng - colSkyG[xx]) + Math.abs(nb - colSkyB[xx]);
+                    if (dLocal < 26 && dColSky < 118) {
                         isSky[nIdx] = true;
                         queue[tail++] = nIdx;
                     }
                 }
             }
 
-            // Verify there is a meaningful foreground silhouette inside the stretched clock zone (y=24%..52%)
-            int bandStart = (int) (mh * 0.24f);
-            int bandEnd = (int) (mh * 0.52f);
+            // Ensure a genuine foreground silhouette rises cleanly into the stretched clock band (y=26%..54%)
+            int bandStart = (int) (mh * 0.26f);
+            int bandEnd = (int) (mh * 0.54f);
             int fgCount = 0;
             int bandTotal = (bandEnd - bandStart) * mw;
             for (int y = bandStart; y < bandEnd; y++) {
@@ -361,23 +374,40 @@ final class OnlineWallpapers {
                 }
             }
             float ratio = fgCount / (float) Math.max(1, bandTotal);
-            if (ratio < 0.06f || ratio > 0.72f) return null;
+            if (ratio < 0.05f || ratio > 0.72f) return null;
 
+            // Remove isolated 1-pixel sky speckles inside peaks (3x3 majority cleanup)
+            boolean[] cleanFg = new boolean[mw * mh];
+            for (int y = 1; y < mh - 1; y++) {
+                int row = y * mw;
+                for (int x = 1; x < mw - 1; x++) {
+                    int fgNeighbors = 0;
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int nr = (y + dy) * mw;
+                        for (int dx = -1; dx <= 1; dx++) {
+                            if (!isSky[nr + x + dx]) fgNeighbors++;
+                        }
+                    }
+                    cleanFg[row + x] = (fgNeighbors >= 5);
+                }
+            }
+
+            // Build feathered alpha mask (cleanly isolated to the clock occlusion belt y=18%..62%)
             int[] maskPx = new int[mw * mh];
             for (int y = 0; y < mh; y++) {
-                float topFade = Noise.smoothstep(mh * 0.16f, mh * 0.24f, y);
-                float botFade = 1f - Noise.smoothstep(mh * 0.52f, mh * 0.62f, y);
+                float topFade = Noise.smoothstep(mh * 0.16f, mh * 0.23f, y);
+                float botFade = 1f - Noise.smoothstep(mh * 0.54f, mh * 0.64f, y);
                 float env = topFade * botFade;
-                if (env <= 0.005f) continue;
+                if (env <= 0.004f) continue;
                 int row = y * mw;
                 for (int x = 0; x < mw; x++) {
-                    if (!isSky[row + x]) {
+                    if (cleanFg[row + x]) {
                         int a = (int) (env * 255f);
                         maskPx[row + x] = (a << 24) | 0x00FFFFFF;
                     }
                 }
             }
-            BoxBlur.blur(maskPx, mw, mh, 2, 2);
+            BoxBlur.blur(maskPx, mw, mh, 1, 2);
 
             int pw = photo.getWidth();
             int ph = photo.getHeight();

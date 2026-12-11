@@ -6,21 +6,21 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 
 import java.io.File;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Comparator;
 
 /**
- * Unified 1280x720 wallpaper engine supporting:
- *   0 = Dynamic Layered Worlds (8 purpose-built sci-fi/depth reactive worlds!)
- *   1 = Curated UHD Depth Photos (12 hand-picked dark/dramatic UHD photographs + sky cutout)
+ * Mature 1280x720 Wallpaper Engine:
+ *   0 = Editorial UHD Depth Gallery (16 curated moody alpine/architectural photos + edge-guided sky cutout)
+ *   1 = Live GPU Shaders (4 real OpenGL ES 2.0 shaders + matching blurred glass & subtle ridge cutout)
  *   2 = Bing Daily UHD Archive
- *   3 = My Photos (local folder + automatic sky cutout)
+ *   3 = My Photos (local folder + edge-guided sky cutout)
  */
 final class Wallpapers {
 
@@ -34,21 +34,19 @@ final class Wallpapers {
         final Bitmap blur;
         final Bitmap fg;
         final Bitmap clouds;
-        final int accentPrimary;
-        final int accentSecondary;
-        final int dynamicFx;
-        final boolean reactsToFocusApp;
+        final int tintRgb;
+        final boolean liveShader;
+        final int shaderIndex;
 
         Rendered(Bitmap wall, Bitmap blur, Bitmap fg, Bitmap clouds,
-                 int accentPrimary, int accentSecondary, int dynamicFx, boolean reactsToFocusApp) {
+                 int tintRgb, boolean liveShader, int shaderIndex) {
             this.wall = wall;
             this.blur = blur;
             this.fg = fg;
             this.clouds = clouds;
-            this.accentPrimary = accentPrimary;
-            this.accentSecondary = accentSecondary;
-            this.dynamicFx = dynamicFx;
-            this.reactsToFocusApp = reactsToFocusApp;
+            this.tintRgb = tintRgb;
+            this.liveShader = liveShader;
+            this.shaderIndex = shaderIndex;
         }
     }
 
@@ -61,12 +59,13 @@ final class Wallpapers {
         Canvas c = new Canvas(bmp);
         Paint p = new Paint();
         p.setDither(true);
+        // Subtle editorial top/bottom vignette so dock & top bar always stay effortless to read
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x32000000, 0x06000000, 0x00000000, 0x22000000, 0x74000000},
-                new float[]{0f, 0.18f, 0.44f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x38000000, 0x06000000, 0x00000000, 0x26000000, 0x7A000000},
+                new float[]{0f, 0.16f, 0.44f, 0.72f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-        p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.76f,
-                new int[]{0x00000000, 0x00000000, 0x42000000}, new float[]{0f, 0.62f, 1f},
+        p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.78f,
+                new int[]{0x00000000, 0x00000000, 0x42000000}, new float[]{0f, 0.64f, 1f},
                 Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         if (dither) dither(bmp, seed);
@@ -170,19 +169,67 @@ final class Wallpapers {
         }
     }
 
+    /** Generates a clean dark palette backdrop for GlassPanel/clock refraction while a Live GPU Shader runs. */
+    private static Bitmap shaderFallbackBackdrop(int idx, int w, int h) {
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int top, mid, bot;
+        switch (Math.floorMod(idx, ShaderArt.LIVE_WALL_NAMES.length)) {
+            case 1: top = 0xFF040308; mid = 0xFF28120B; bot = 0xFF040306; break;
+            case 2: top = 0xFF020914; mid = 0xFF072B2E; bot = 0xFF02080E; break;
+            case 3: top = 0xFF040914; mid = 0xFF10223A; bot = 0xFF030710; break;
+            default: top = 0xFF060912; mid = 0xFF121828; bot = 0xFF04060B; break;
+        }
+        p.setShader(new LinearGradient(0, 0, 0, h, new int[]{top, mid, bot}, new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        finish(bmp, 7711 ^ idx, true);
+        return bmp;
+    }
+
+    /** Razor-clean dark alpine silhouette cutout paired with Nocturne Borealis GPU shader! */
+    private static Bitmap buildAlpineSilhouette(int w, int h) {
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Path path = new Path();
+        path.moveTo(0, h);
+        for (int x = 0; x <= w; x += 3) {
+            float xf = x / (float) w;
+            float b1 = (float) Math.exp(-Math.pow((xf - 0.42f) / 0.19f, 2));
+            float b2 = (float) Math.exp(-Math.pow((xf - 0.64f) / 0.17f, 2)) * 0.86f;
+            float env = Math.min(1f, 0.20f + Math.max(b1, b2));
+            float r = Noise.ridge1D(xf * 4.8f, 5, 3511);
+            float y = h * (0.64f - 0.28f * (0.40f + 0.60f * r) * env);
+            path.lineTo(x, y);
+        }
+        path.lineTo(w, h);
+        path.close();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new LinearGradient(0, h * 0.34f, 0, h,
+                new int[]{0xFF060E16, 0xFF02050A}, null, Shader.TileMode.CLAMP));
+        c.drawPath(path, p);
+        return bmp;
+    }
+
     static Rendered renderCurrent(Context c, Prefs prefs, double lat, double lon,
                                   int w, int h, int weatherCloudPct) {
         int src = prefs.wallSource();
         boolean depthMask = prefs.depthMask();
 
+        if (src == Prefs.SRC_LIVE_SHADERS) {
+            int sIdx = Math.floorMod(prefs.shaderIndex(), ShaderArt.LIVE_WALL_NAMES.length);
+            Bitmap base = shaderFallbackBackdrop(sIdx, w, h);
+            Bitmap fg = (depthMask && sIdx == 2) ? buildAlpineSilhouette(w, h) : null;
+            return new Rendered(base, blur(base), fg, null,
+                    ShaderArt.liveWallAccentPrimary(sIdx), true, sIdx);
+        }
+
         if (src == Prefs.SRC_CURATED_UHD) {
             Bitmap photo = OnlineWallpapers.loadCurated(c, prefs.curatedIndex(), w, h);
             if (photo != null) {
                 Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(photo) : null;
-                Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
-                return new Rendered(photo, blur(photo), fg, mist,
-                        OnlineWallpapers.lastAccentPrimary(), OnlineWallpapers.lastAccentSecondary(),
-                        DepthScenes.FX_NONE, false);
+                return new Rendered(photo, blur(photo), fg, null,
+                        OnlineWallpapers.lastTintRgb(), false, -1);
             }
         }
 
@@ -190,10 +237,8 @@ final class Wallpapers {
             Bitmap photo = OnlineWallpapers.loadDailyBing(c, prefs.dailyIndex(), w, h);
             if (photo != null) {
                 Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(photo) : null;
-                Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
-                return new Rendered(photo, blur(photo), fg, mist,
-                        OnlineWallpapers.lastAccentPrimary(), OnlineWallpapers.lastAccentSecondary(),
-                        DepthScenes.FX_NONE, false);
+                return new Rendered(photo, blur(photo), fg, null,
+                        OnlineWallpapers.lastTintRgb(), false, -1);
             }
         }
 
@@ -204,18 +249,16 @@ final class Wallpapers {
                 Bitmap bg = fromPhoto(files[i], w, h);
                 if (bg != null) {
                     Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(bg) : null;
-                    Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
-                    int avg = CardArt.averageColor(bg);
-                    return new Rendered(bg, blur(bg), fg, mist, 0xFFEAF4FF, avg,
-                            DepthScenes.FX_NONE, true);
+                    return new Rendered(bg, blur(bg), fg, null, 0xFFEAF2FF, false, -1);
                 }
             }
         }
 
-        // Default & offline fallback: 8 Insane Purpose-Built Dynamic Layered Worlds!
-        DepthScenes.Bundle b = DepthScenes.generate(
-                prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
-        return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds,
-                b.accentPrimary, b.accentSecondary, b.dynamicFx, b.reactsToFocusApp);
+        // Offline fallback (never a cartoon): Live GPU Obsidian Silk Shader!
+        int sIdx = Math.floorMod(prefs.shaderIndex(), ShaderArt.LIVE_WALL_NAMES.length);
+        Bitmap base = shaderFallbackBackdrop(sIdx, w, h);
+        Bitmap fg = (depthMask && sIdx == 2) ? buildAlpineSilhouette(w, h) : null;
+        return new Rendered(base, blur(base), fg, null,
+                ShaderArt.liveWallAccentPrimary(sIdx), true, sIdx);
     }
 }

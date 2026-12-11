@@ -197,9 +197,9 @@ final class AppTile extends FrameLayout {
                 apply();
             }
         };
-        focus = new Spring(400f, 0.66f, 0.002f, update);
-        tiltX = new Spring(250f, 0.54f, 0.06f, update);
-        tiltY = new Spring(250f, 0.54f, 0.06f, update);
+        focus = new Spring(380f, 0.80f, 0.002f, update);
+        tiltX = new Spring(240f, 0.72f, 0.06f, update);
+        tiltY = new Spring(240f, 0.72f, 0.06f, update);
         bump = new Spring(520f, 0.42f, 0.002f, update);
         press = new Spring(620f, 0.80f, 0.002f, update);
         grab = new Spring(420f, 0.70f, 0.002f, update);

@@ -14,47 +14,39 @@ import java.util.Set;
 /** Everything the launcher remembers (SharedPreferences). Small and local. */
 final class Prefs {
 
-    /** Wallpaper sources */
-    static final int SRC_DYNAMIC_WORLDS = 0; // 8 insane purpose-built layered + clock-reactive worlds!
-    static final int SRC_CURATED_UHD = 1;    // 12 hand-picked ultra-aesthetic UHD depth photographs!
-    static final int SRC_DAILY_BING = 2;     // Bing daily UHD archive
-    static final int SRC_PHOTOS = 3;         // User's local photos
+    static final int SRC_CURATED_UHD = 0;  // 16 Hand-Curated Mature Architectural/Alpine UHD Depth Photos (Default!)
+    static final int SRC_LIVE_SHADERS = 1; // 4 Real Hardware OpenGL ES 2.0 Live Shaders
+    static final int SRC_DAILY_BING = 2;   // Bing Daily UHD Archive
+    static final int SRC_PHOTOS = 3;       // User's local photos
 
-    /** Effects tiers */
     static final int FX_FULL = 0;
     static final int FX_BALANCED = 1;
     static final int FX_LITE = 2;
 
-    /** Clock styles */
     static final int CLOCK_LIQUID_GLASS = 0;
     static final int CLOCK_ULTRA_THIN = 1;
     static final int CLOCK_EDITORIAL = 2;
     static final int CLOCK_CRISP = 3;
 
-    /** Clock vertical stretch */
     static final int STRETCH_IOS26 = 0;
     static final int STRETCH_ULTRA_TALL = 1;
     static final int STRETCH_CLASSIC = 2;
 
-    /** Clock layout */
     static final int LAYOUT_CENTER_DEPTH = 0;
     static final int LAYOUT_TOP_LEFT = 1;
 
-    /** App icon label visibility */
-    static final int LABELS_OFF = 0;      // Pure minimalist icons only (Default!)
-    static final int LABELS_FOCUSED = 1;  // Show name only on focused app
-    static final int LABELS_ALWAYS = 2;   // Always show app names
+    static final int LABELS_OFF = 0;
+    static final int LABELS_FOCUSED = 1;
+    static final int LABELS_ALWAYS = 2;
 
-    /** Middle shelf */
     static final int SHELF_IN_DOCK = 0;
     static final int SHELF_WATCH_NEXT = 1;
     static final int SHELF_OFF = 2;
 
-    /** Screensaver styles */
-    static final int SAVER_LIVING_ART = 0;   // 4 insane dynamic fictional/kinetic 3D installations
-    static final int SAVER_DEPTH_AERIAL = 1;
-    static final int SAVER_WATCH_3D = 2;
-    static final int SAVER_DRIFT_OLED = 3;
+    static final int SAVER_LIVING_ART = 0;   // 4 Cinema GPU Shaders & Celestial Orrery
+    static final int SAVER_WATCH_3D = 1;     // 3D Openworked Tourbillon Watch
+    static final int SAVER_DEPTH_AERIAL = 2; // Depth Wallpaper Aerial
+    static final int SAVER_DRIFT_OLED = 3;   // Pure Black OLED Drift Clock
 
     private final SharedPreferences sp;
     private History history;
@@ -63,15 +55,14 @@ final class Prefs {
         sp = c.getApplicationContext().getSharedPreferences("home", Context.MODE_PRIVATE);
     }
 
-    // ---- wallpaper & depth ----
-    int wallSource() { return sp.getInt("wallSourceV7", SRC_DYNAMIC_WORLDS); }
-    void setWallSource(int i) { sp.edit().putInt("wallSourceV7", i).apply(); }
+    int wallSource() { return sp.getInt("wallSourceV8", SRC_CURATED_UHD); }
+    void setWallSource(int i) { sp.edit().putInt("wallSourceV8", i).apply(); }
 
-    int depthScene() { return sp.getInt("depthSceneV7", 0); }
-    void setDepthScene(int i) { sp.edit().putInt("depthSceneV7", i).apply(); }
+    int curatedIndex() { return sp.getInt("curatedIndexV8", 0); }
+    void setCuratedIndex(int i) { sp.edit().putInt("curatedIndexV8", i).apply(); }
 
-    int curatedIndex() { return sp.getInt("curatedIndex", 0); }
-    void setCuratedIndex(int i) { sp.edit().putInt("curatedIndex", i).apply(); }
+    int shaderIndex() { return sp.getInt("shaderIndex", 0); }
+    void setShaderIndex(int i) { sp.edit().putInt("shaderIndex", i).apply(); }
 
     int dailyIndex() { return sp.getInt("dailyIndex", 0); }
     void setDailyIndex(int i) { sp.edit().putInt("dailyIndex", i).apply(); }
@@ -82,14 +73,8 @@ final class Prefs {
     boolean depthMask() { return sp.getBoolean("depthMask", true); }
     void setDepthMask(boolean v) { sp.edit().putBoolean("depthMask", v).apply(); }
 
-    boolean cloudDrift() { return sp.getBoolean("cloudDrift", true); }
-    void setCloudDrift(boolean v) { sp.edit().putBoolean("cloudDrift", v).apply(); }
-
-    boolean reactiveClock() { return sp.getBoolean("reactiveClock", true); }
-    void setReactiveClock(boolean v) { sp.edit().putBoolean("reactiveClock", v).apply(); }
-
-    boolean dynamicAmbientFx() { return sp.getBoolean("dynamicAmbientFx", true); }
-    void setDynamicAmbientFx(boolean v) { sp.edit().putBoolean("dynamicAmbientFx", v).apply(); }
+    boolean showGreeting() { return sp.getBoolean("showGreeting", false); }
+    void setShowGreeting(boolean v) { sp.edit().putBoolean("showGreeting", v).apply(); }
 
     boolean parallax() { return sp.getBoolean("parallax", true); }
     void setParallax(boolean v) { sp.edit().putBoolean("parallax", v).apply(); }
@@ -106,7 +91,6 @@ final class Prefs {
     int rotateMin() { return sp.getInt("rotateMin", 0); }
     void setRotateMin(int m) { sp.edit().putInt("rotateMin", m).apply(); }
 
-    // ---- dock & aesthetics ----
     int labelMode() { return sp.getInt("labelMode", LABELS_OFF); }
     void setLabelMode(int m) { sp.edit().putInt("labelMode", m).apply(); }
 
@@ -124,7 +108,6 @@ final class Prefs {
     boolean sounds() { return sp.getBoolean("sounds", true); }
     void setSounds(boolean v) { sp.edit().putBoolean("sounds", v).apply(); }
 
-    // ---- power features ----
     boolean weatherOn() { return sp.getBoolean("weatherOn", true); }
     void setWeatherOn(boolean v) { sp.edit().putBoolean("weatherOn", v).apply(); }
 
@@ -143,15 +126,14 @@ final class Prefs {
     String bootApp() { return sp.getString("bootApp", ""); }
     void setBootApp(String pkg) { sp.edit().putString("bootApp", pkg == null ? "" : pkg).apply(); }
 
-    // ---- screensavers ----
     int saverMin() { return sp.getInt("saverMin", 5); }
     void setSaverMin(int m) { sp.edit().putInt("saverMin", m).apply(); }
 
-    int saverStyle() { return sp.getInt("saverStyleV7", SAVER_LIVING_ART); }
-    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV7", s).apply(); }
+    int saverStyle() { return sp.getInt("saverStyleV8", SAVER_LIVING_ART); }
+    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV8", s).apply(); }
 
-    int livingArtMode() { return sp.getInt("livingArtModeV7", LivingArtView.MODE_SOLAR_CHRONO); }
-    void setLivingArtMode(int m) { sp.edit().putInt("livingArtModeV7", m).apply(); }
+    int livingArtMode() { return sp.getInt("livingArtModeV8", LivingArtView.MODE_GARGANTUA_GL); }
+    void setLivingArtMode(int m) { sp.edit().putInt("livingArtModeV8", m).apply(); }
 
     int livingArtGallery() { return sp.getInt("livingArtGallery", 0); }
     void setLivingArtGallery(int g) { sp.edit().putInt("livingArtGallery", g).apply(); }
@@ -159,7 +141,6 @@ final class Prefs {
     int watchFinish() { return sp.getInt("watchFinish", 0); }
     void setWatchFinish(int f) { sp.edit().putInt("watchFinish", f).apply(); }
 
-    // ---- apps & custom labels ----
     boolean showHidden() { return sp.getBoolean("showHidden", false); }
     void setShowHidden(boolean v) { sp.edit().putBoolean("showHidden", v).apply(); }
 
