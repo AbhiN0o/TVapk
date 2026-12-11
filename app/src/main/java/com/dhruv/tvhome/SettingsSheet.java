@@ -15,7 +15,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/** Scrollable Liquid Glass settings sheet with section headers. */
+/** Flagship Liquid Glass settings sheet with Lato typography & spring focus lift. */
 final class SettingsSheet extends Overlay {
 
     interface OnChange {
@@ -64,40 +64,44 @@ final class SettingsSheet extends Overlay {
     SettingsSheet(Context c, Backdrop backdrop, String title, List<Setting> settings) {
         super(c);
         View scrim = new View(c);
-        scrim.setBackgroundColor(0xAA000000);
+        scrim.setBackgroundColor(0x9C000000);
         addView(scrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         card = new GlassPanel(c, backdrop, Ui.uf(40f));
-        card.setTint(0x94141A2E, 0xA80C101E);
+        card.setTint(0xA4101524, 0xBC090C16);
 
         LinearLayout outer = new LinearLayout(c);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setPadding(Ui.u(32), Ui.u(28), Ui.u(32), Ui.u(24));
+        outer.setPadding(Ui.u(36), Ui.u(32), Ui.u(36), Ui.u(28));
 
         TextView t = new TextView(c);
         t.setText(title);
+        t.setTypeface(Fonts.light());
         t.setTextColor(0xFFFFFFFF);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(40f));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setPadding(Ui.u(28), 0, Ui.u(28), Ui.u(14));
+        t.setPadding(Ui.u(26), 0, Ui.u(26), Ui.u(16));
         outer.addView(t);
 
         ScrollView sv = new ScrollView(c);
-        sv.setVerticalScrollBarEnabled(true);
+        sv.setVerticalScrollBarEnabled(false);
         sv.setSmoothScrollingEnabled(true);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
 
         for (Setting s : settings) {
             if (s.header) {
                 TextView h = new TextView(c);
                 h.setText(s.title.toUpperCase());
-                h.setTextColor(0x99A8C5FF);
-                h.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(20f));
-                h.setLetterSpacing(0.12f);
-                h.setPadding(Ui.u(28), Ui.u(18), Ui.u(28), Ui.u(6));
+                h.setTypeface(Fonts.semibold());
+                h.setTextColor(0x88A8C5FF);
+                h.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(18f));
+                h.setLetterSpacing(0.14f);
+                h.setPadding(Ui.u(26), Ui.u(22), Ui.u(26), Ui.u(8));
                 col.addView(h);
             } else {
                 col.addView(new Row(c, s), new LinearLayout.LayoutParams(
@@ -111,7 +115,7 @@ final class SettingsSheet extends Overlay {
 
         card.addView(outer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        addView(card, new LayoutParams(Ui.u(1120), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        addView(card, new LayoutParams(Ui.u(1100), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
     }
 
     @Override
@@ -123,7 +127,8 @@ final class SettingsSheet extends Overlay {
         private final Setting setting;
         private final TextView title;
         private final TextView value;
-        private final GradientDrawable lit = Ui.round(0xF5FFFFFF, Ui.uf(20f));
+        private final GradientDrawable lit = Ui.round(0xF4F6FAFF, Ui.uf(20f));
+        private final Spring liftSpring;
 
         Row(Context c, Setting s) {
             super(c);
@@ -133,25 +138,37 @@ final class SettingsSheet extends Overlay {
 
             title = new TextView(c);
             title.setText(s.title);
-            title.setTextColor(0xFFFFFFFF);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(28f));
+            title.setTypeface(Fonts.regular());
+            title.setTextColor(0xEBFFFFFF);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(26f));
             title.setSingleLine(true);
             LayoutParams tl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
-            tl.leftMargin = Ui.u(28);
+            tl.leftMargin = Ui.u(26);
             title.setGravity(Gravity.CENTER_VERTICAL);
             addView(title, tl);
 
             value = new TextView(c);
-            value.setTextColor(0xCCFFFFFF);
-            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(28f));
+            value.setTypeface(Fonts.semibold());
+            value.setTextColor(0xB3FFFFFF);
+            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(25f));
             value.setSingleLine(true);
             value.setGravity(Gravity.CENTER_VERTICAL);
             LayoutParams vl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-            vl.rightMargin = Ui.u(28);
+            vl.rightMargin = Ui.u(26);
             addView(value, vl);
             refresh(false);
+
+            liftSpring = new Spring(480f, 0.78f, 0.002f, new Spring.Listener() {
+                @Override
+                public void onSpring(float v) {
+                    float sc = 1f + 0.018f * v;
+                    setScaleX(sc);
+                    setScaleY(sc);
+                    setTranslationZ(v > 0.02f ? 3f : 0f);
+                }
+            });
 
             setOnClickListener(new OnClickListener() {
                 @Override
@@ -185,21 +202,23 @@ final class SettingsSheet extends Overlay {
 
         private void refresh(boolean focused) {
             if (setting.options == null) {
-                value.setText(focused ? "›" : "");
+                value.setText(focused ? "\u203A" : "");
             } else {
                 String v = setting.options[setting.index];
-                value.setText(focused ? "‹  " + v + "  ›" : v);
+                value.setText(focused ? "\u2039  " + v + "  \u203A" : v);
             }
         }
 
         @Override
         protected void onFocusChanged(boolean gained, int direction, Rect previouslyFocusedRect) {
             super.onFocusChanged(gained, direction, previouslyFocusedRect);
-            if (lit == null) return;
+            if (lit == null || liftSpring == null) return;
             setBackground(gained ? lit : null);
-            title.setTextColor(gained ? 0xFF10131F : 0xFFFFFFFF);
-            value.setTextColor(gained ? 0xFF10131F : 0xCCFFFFFF);
+            title.setTypeface(gained ? Fonts.semibold() : Fonts.regular());
+            title.setTextColor(gained ? 0xFF0E121B : 0xEBFFFFFF);
+            value.setTextColor(gained ? 0xFF283248 : 0xB3FFFFFF);
             refresh(gained);
+            liftSpring.animateTo(gained ? 1f : 0f);
         }
     }
 }

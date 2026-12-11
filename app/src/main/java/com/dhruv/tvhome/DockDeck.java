@@ -1,7 +1,6 @@
 package com.dhruv.tvhome;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -14,13 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Smooth Vertical Row-Rolling Dock Deck:
- * Instead of jumping to a jarring full-screen grid when you press Down, the active
- * front dock row glides smoothly upward and fades out while the next app row
- * (Recent / Media / Games / Tools) springs smoothly up into the Liquid Glass dock!
- *
- * All rows are pre-built once off the main thread and stay idle when hidden, using
- * temporary LAYER_TYPE_HARDWARE only during the ~300ms vertical glide for locked 60fps.
+ * Minimalist Apple TV Rolling Dock Deck:
+ *  - Clean Lato typography-only row tabs (NO boxy outlines!) with a single luminous
+ *    spring-gliding underline bar sliding smoothly to the active row.
+ *  - Pressing Down glides the active row smoothly upward/away while the next curated
+ *    row (Recent / Media / Games / Tools) springs cleanly into the Liquid Glass dock.
  */
 final class DockDeck extends FrameLayout {
 
@@ -40,7 +37,9 @@ final class DockDeck extends FrameLayout {
     }
 
     private final FrameLayout rowViewport;
+    private final FrameLayout tabHeaderWrap;
     private final LinearLayout tabStrip;
+    private final View tabUnderline;
     private final LinearLayout pipStrip;
 
     private final ArrayList<String> rowTitles = new ArrayList<>();
@@ -49,9 +48,12 @@ final class DockDeck extends FrameLayout {
     private final ArrayList<View> pipViews = new ArrayList<>();
 
     private final Spring rollSpring;
+    private final Spring underlineX;
+    private final Spring underlineW;
+
     private int currentRow = 0;
     private int outgoingRow = -1;
-    private int rollDir = 1; // +1 going down to next row, -1 going up to prev row
+    private int rollDir = 1;
     private boolean hwTransitionActive;
     private Callbacks callbacks;
 
@@ -60,51 +62,66 @@ final class DockDeck extends FrameLayout {
         setClipChildren(false);
         setClipToPadding(false);
 
-        // Row title pill strip cleanly aligned above the Liquid Glass dock!
+        tabHeaderWrap = new FrameLayout(c);
+        tabHeaderWrap.setClipChildren(false);
+        LayoutParams tlp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(44), Gravity.TOP | Gravity.LEFT);
+        tlp.leftMargin = Ui.u(54);
+        addView(tabHeaderWrap, tlp);
+
         tabStrip = new LinearLayout(c);
         tabStrip.setOrientation(LinearLayout.HORIZONTAL);
         tabStrip.setGravity(Gravity.CENTER_VERTICAL);
-        LayoutParams tlp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(44), Gravity.TOP | Gravity.LEFT);
-        tlp.leftMargin = Ui.u(52);
-        tlp.topMargin = 0;
-        addView(tabStrip, tlp);
+        tabHeaderWrap.addView(tabStrip, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(36)));
 
-        // Clipped viewport matching the Liquid Glass dock right below the tabs
+        // Single sleek luminous underline pill sliding smoothly beneath the active tab
+        tabUnderline = new View(c);
+        tabUnderline.setBackground(Ui.round(0xE8FFFFFF, Ui.uf(2f)));
+        LayoutParams ulp = new LayoutParams(Ui.u(40), Ui.u(3), Gravity.BOTTOM | Gravity.LEFT);
+        tabHeaderWrap.addView(tabUnderline, ulp);
+
         rowViewport = new FrameLayout(c);
         rowViewport.setClipChildren(true);
         rowViewport.setClipToPadding(false);
-        LayoutParams vlp = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.u(316), Gravity.BOTTOM);
-        addView(rowViewport, vlp);
+        addView(rowViewport, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.u(316), Gravity.BOTTOM));
 
-        // Subtle vertical row indicator pips on the right edge of the dock
         pipStrip = new LinearLayout(c);
         pipStrip.setOrientation(LinearLayout.VERTICAL);
         pipStrip.setGravity(Gravity.CENTER);
-        LayoutParams plp = new LayoutParams(Ui.u(20), LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
-        plp.rightMargin = Ui.u(14);
+        LayoutParams plp = new LayoutParams(Ui.u(18), LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
+        plp.rightMargin = Ui.u(16);
         plp.bottomMargin = Ui.u(132);
         addView(pipStrip, plp);
 
-        rollSpring = new Spring(320f, 0.84f, 0.003f, new Spring.Listener() {
+        rollSpring = new Spring(320f, 0.85f, 0.003f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {
                 applyRoll(v);
             }
         });
         rollSpring.set(1f);
+
+        underlineX = new Spring(340f, 0.84f, 0.5f, new Spring.Listener() {
+            @Override
+            public void onSpring(float v) {
+                tabUnderline.setTranslationX(v);
+            }
+        });
+        underlineW = new Spring(340f, 0.84f, 0.5f, new Spring.Listener() {
+            @Override
+            public void onSpring(float v) {
+                ViewGroup.LayoutParams lp = tabUnderline.getLayoutParams();
+                int w = Math.max(Ui.u(16), Math.round(v));
+                if (lp.width != w) {
+                    lp.width = w;
+                    tabUnderline.setLayoutParams(lp);
+                }
+            }
+        });
     }
 
-    void setCallbacks(Callbacks cb) {
-        this.callbacks = cb;
-    }
-
-    int rowCount() {
-        return rows.size();
-    }
-
-    int currentRowIndex() {
-        return currentRow;
-    }
+    void setCallbacks(Callbacks cb) { this.callbacks = cb; }
+    int rowCount() { return rows.size(); }
+    int currentRowIndex() { return currentRow; }
 
     Dock activeDock() {
         if (rows.isEmpty()) return null;
@@ -156,24 +173,23 @@ final class DockDeck extends FrameLayout {
             rows.add(d);
             rowViewport.addView(d, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-            // Row header label
             TextView tv = new TextView(c);
             tv.setText(rd.title);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(24f));
-            tv.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            tv.setTypeface(Fonts.semibold());
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(23f));
+            tv.setLetterSpacing(0.03f);
             tv.setSingleLine(true);
-            tv.setPadding(Ui.u(20), Ui.u(6), Ui.u(20), Ui.u(6));
-            tv.setShadowLayer(Ui.uf(8f), 0f, Ui.uf(1f), 0x88000000);
+            tv.setPadding(Ui.u(6), 0, Ui.u(6), 0);
+            tv.setShadowLayer(Ui.uf(8f), 0f, Ui.uf(1f), 0x80000000);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.leftMargin = Ui.u(10);
+            if (i > 0) lp.leftMargin = Ui.u(34);
             tabStrip.addView(tv, lp);
             tabViews.add(tv);
 
-            // Vertical pip
             View pip = new View(c);
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(Ui.u(7), Ui.u(7));
-            if (i > 0) pp.topMargin = Ui.u(9);
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(Ui.u(5), Ui.u(5));
+            if (i > 0) pp.topMargin = Ui.u(8);
             pipStrip.addView(pip, pp);
             pipViews.add(pip);
         }
@@ -192,14 +208,9 @@ final class DockDeck extends FrameLayout {
                 d.setVisibility(GONE);
             }
         }
-        updateIndicators();
+        updateIndicators(false);
     }
 
-    /**
-     * Smoothly rolls vertically to the next (+1) or previous (-1) row inside the dock!
-     * Preserves the focused column index so cruising up/down feels natural.
-     * @return true if rolled to another row, false if already at the boundary.
-     */
     boolean rollRow(int dir, AppTile currentlyFocused) {
         int next = currentRow + dir;
         if (next < 0 || next >= rows.size()) return false;
@@ -211,7 +222,6 @@ final class DockDeck extends FrameLayout {
             if (found >= 0) colIndex = found;
         }
 
-        // Clean up any prior interrupted transition
         if (outgoingRow >= 0 && outgoingRow < rows.size() && outgoingRow != currentRow && outgoingRow != next) {
             rows.get(outgoingRow).setVisibility(GONE);
             rows.get(outgoingRow).setLayerType(LAYER_TYPE_NONE, null);
@@ -232,9 +242,8 @@ final class DockDeck extends FrameLayout {
         rollSpring.set(0f);
         applyRoll(0f);
         rollSpring.animateTo(1f);
-        updateIndicators();
+        updateIndicators(true);
 
-        // Transfer focus seamlessly to matching column slot in the incoming row
         List<AppTile> nextTiles = inDock.tiles();
         if (!nextTiles.isEmpty()) {
             int targetIdx = Math.min(colIndex, nextTiles.size() - 1);
@@ -243,30 +252,25 @@ final class DockDeck extends FrameLayout {
             targetTile.requestFocus();
         }
 
-        if (callbacks != null) {
-            callbacks.onRowChanged(currentRow, rows.size(), rowTitles.get(currentRow));
-        }
+        if (callbacks != null) callbacks.onRowChanged(currentRow, rows.size(), rowTitles.get(currentRow));
         return true;
     }
 
     void jumpToRow0() {
         if (rows.isEmpty()) return;
-        if (currentRow != 0) {
-            rollRow(-currentRow, null);
-        }
-        Dock d = rows.get(0);
-        d.scrollToStart();
+        if (currentRow != 0) rollRow(-currentRow, null);
+        rows.get(0).scrollToStart();
     }
 
     private void applyRoll(float v) {
         float t = Ui.clamp01(v);
-        float shift = Ui.uf(92f);
+        float shift = Ui.uf(88f);
 
         if (outgoingRow >= 0 && outgoingRow < rows.size()) {
             Dock out = rows.get(outgoingRow);
             out.setAlpha(1f - t);
             out.setTranslationY(-rollDir * shift * t);
-            float sOut = 1f - 0.08f * t;
+            float sOut = 1f - 0.07f * t;
             out.setScaleX(sOut);
             out.setScaleY(sOut);
         }
@@ -274,7 +278,7 @@ final class DockDeck extends FrameLayout {
             Dock in = rows.get(currentRow);
             in.setAlpha(t);
             in.setTranslationY(rollDir * shift * (1f - v));
-            float sIn = 0.92f + 0.08f * v;
+            float sIn = 0.93f + 0.07f * v;
             in.setScaleX(sIn);
             in.setScaleY(sIn);
         }
@@ -298,26 +302,40 @@ final class DockDeck extends FrameLayout {
         }
     }
 
-    private void updateIndicators() {
-        GradientDrawable activePill = Ui.round(0x46FFFFFF, Ui.uf(22f));
-        activePill.setStroke(Ui.u(1.5f), 0x80FFFFFF);
-
+    private void updateIndicators(final boolean animate) {
         for (int i = 0; i < tabViews.size(); i++) {
             TextView tv = tabViews.get(i);
             boolean active = (i == currentRow);
-            tv.setTextColor(active ? 0xFFFFFFFF : 0x7EFFFFFF);
-            tv.setBackground(active ? activePill : null);
-            tv.animate().scaleX(active ? 1.04f : 0.96f).scaleY(active ? 1.04f : 0.96f)
-                    .setDuration(180L).start();
+            tv.setTextColor(active ? 0xF5FFFFFF : 0x6EFFFFFF);
         }
         for (int i = 0; i < pipViews.size(); i++) {
             View pip = pipViews.get(i);
             boolean active = (i == currentRow);
             ViewGroup.LayoutParams lp = pip.getLayoutParams();
-            lp.height = Ui.u(active ? 22 : 7);
+            lp.height = Ui.u(active ? 18 : 5);
             pip.setLayoutParams(lp);
-            pip.setBackground(Ui.round(active ? 0xF0FFFFFF : 0x48FFFFFF, Ui.uf(4f)));
+            pip.setBackground(Ui.round(active ? 0xE8FFFFFF : 0x3EFFFFFF, Ui.uf(3f)));
         }
         pipStrip.setVisibility(rows.size() > 1 ? VISIBLE : GONE);
+        tabUnderline.setVisibility(tabViews.isEmpty() ? GONE : VISIBLE);
+
+        if (!tabViews.isEmpty()) {
+            tabStrip.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (currentRow < 0 || currentRow >= tabViews.size()) return;
+                    TextView activeTv = tabViews.get(currentRow);
+                    float tx = activeTv.getLeft() + Ui.uf(6f);
+                    float tw = Math.max(Ui.uf(20f), activeTv.getWidth() - Ui.uf(12f));
+                    if (animate) {
+                        underlineX.animateTo(tx);
+                        underlineW.animateTo(tw);
+                    } else {
+                        underlineX.snap(tx);
+                        underlineW.snap(tw);
+                    }
+                }
+            });
+        }
     }
 }

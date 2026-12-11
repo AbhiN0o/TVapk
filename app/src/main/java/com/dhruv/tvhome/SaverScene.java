@@ -8,7 +8,6 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
@@ -22,66 +21,59 @@ import java.util.Locale;
 
 /**
  * 5-mode screensaver shared by in-launcher idle and Android Daydream (ClockDream):
- *   0 = 3D Kinetic Time Art (ClockClock Matrix / Harmonic Pendulum Wave / Sisyphus Zen Sand)
- *   1 = Depth Aerial        (wallpaper + giant translucent clock + peaks + drifting clouds)
- *   2 = 3D Tourbillon Watch (optional mechanical watch caliber)
- *   3 = OLED Drift Clock    (pure black burn-in-safe wandering thin clock)
- *   4 = Ambient Pan         (slow Ken Burns dimmed wallpaper + drifting clock)
+ *   0 = 3D Living Installations (Ferrolic / Planétarium / Fluid Dreams / Zen Rain / QLOCKTWO)
+ *   1 = Depth Aerial            (wallpaper + giant translucent clock + peaks + drifting clouds)
+ *   2 = 3D Tourbillon Watch     (mechanical watch caliber)
+ *   3 = OLED Drift Clock        (pure black burn-in-safe wandering thin clock)
+ *   4 = Ambient Pan             (slow Ken Burns dimmed wallpaper + drifting clock)
  */
 final class SaverScene extends FrameLayout {
 
-    interface KineticChangeListener {
-        void onKineticChanged(int mode, int finish);
+    interface ArtChangeListener {
+        void onArtChanged(int mode, int gallery);
     }
 
-    private final KineticTimeView kineticView;
+    private final LivingArtView livingArt;
     private final MechanicalWatchView watchView;
     private final CanvasSaverView canvasView;
-    private KineticChangeListener kineticListener;
+    private ArtChangeListener artListener;
 
-    SaverScene(Context c, int style, int kineticMode, int kineticFinish, int watchFinish) {
+    SaverScene(Context c, int style, int artMode, int artGallery, int watchFinish) {
         super(c);
         setBackgroundColor(0xFF000000);
-        if (style == Prefs.SAVER_KINETIC_3D) {
-            kineticView = new KineticTimeView(c, kineticMode, kineticFinish);
+        if (style == Prefs.SAVER_LIVING_ART) {
+            livingArt = new LivingArtView(c, artMode, artGallery);
             watchView = null;
             canvasView = null;
-            addView(kineticView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            addView(livingArt, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else if (style == Prefs.SAVER_WATCH_3D) {
-            kineticView = null;
+            livingArt = null;
             watchView = new MechanicalWatchView(c, watchFinish);
             canvasView = null;
             addView(watchView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else {
-            kineticView = null;
+            livingArt = null;
             watchView = null;
             canvasView = new CanvasSaverView(c, style);
             addView(canvasView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
     }
 
-    void setKineticChangeListener(KineticChangeListener l) {
-        this.kineticListener = l;
+    void setArtChangeListener(ArtChangeListener l) {
+        this.artListener = l;
     }
 
-    /**
-     * In Kinetic Art mode, Left/Right switches 3D sculptures live and Up/Down cycles
-     * gallery finishes without exiting the screensaver! Any other key wakes Home.
-     */
+    /** Left/Right cycles the 5 Living Installations live; Up/Down switches gallery mood. */
     boolean handleSaverKey(int keyCode) {
-        if (kineticView == null) return false;
+        if (livingArt == null) return false;
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            kineticView.cycleMode(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
-            if (kineticListener != null) {
-                kineticListener.onKineticChanged(kineticView.currentMode(), kineticView.currentFinish());
-            }
+            livingArt.cycleMode(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+            if (artListener != null) artListener.onArtChanged(livingArt.currentMode(), livingArt.currentGallery());
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-            kineticView.cycleFinish(keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
-            if (kineticListener != null) {
-                kineticListener.onKineticChanged(kineticView.currentMode(), kineticView.currentFinish());
-            }
+            livingArt.cycleGallery(keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
+            if (artListener != null) artListener.onArtChanged(livingArt.currentMode(), livingArt.currentGallery());
             return true;
         }
         return false;
@@ -92,13 +84,13 @@ final class SaverScene extends FrameLayout {
     }
 
     void start() {
-        if (kineticView != null) kineticView.start();
+        if (livingArt != null) livingArt.start();
         if (watchView != null) watchView.start();
         if (canvasView != null) canvasView.start();
     }
 
     void stop() {
-        if (kineticView != null) kineticView.stop();
+        if (livingArt != null) livingArt.stop();
         if (watchView != null) watchView.stop();
         if (canvasView != null) canvasView.stop();
     }
@@ -128,25 +120,25 @@ final class SaverScene extends FrameLayout {
             this.style = style;
             setBackgroundColor(0xFF000000);
             if (style == Prefs.SAVER_DEPTH_AERIAL) {
-                Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
-                timePaint.setTypeface(bold);
+                timePaint.setTypeface(Fonts.displayBold());
                 timePaint.setTextSize(Ui.uf(320f));
                 timePaint.setColor(0xD8FFFFFF);
-                rimPaint.setTypeface(bold);
+                rimPaint.setTypeface(Fonts.displayBold());
                 rimPaint.setTextSize(Ui.uf(320f));
                 rimPaint.setStyle(Paint.Style.STROKE);
                 rimPaint.setStrokeWidth(Ui.uf(2.5f));
                 rimPaint.setColor(0x55FFFFFF);
             } else {
                 timePaint.setColor(0xFFFFFFFF);
-                timePaint.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
-                timePaint.setTextSize(Ui.uf(300f));
+                timePaint.setTypeface(Fonts.light());
+                timePaint.setTextSize(Ui.uf(290f));
                 timePaint.setAlpha(235);
             }
             datePaint.setColor(0xFFFFFFFF);
-            datePaint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-            datePaint.setTextSize(Ui.uf(42f));
-            datePaint.setAlpha(200);
+            datePaint.setTypeface(Fonts.regular());
+            datePaint.setTextSize(Ui.uf(36f));
+            datePaint.setLetterSpacing(0.08f);
+            datePaint.setAlpha(190);
             Spring.Listener inval = new Spring.Listener() {
                 @Override
                 public void onSpring(float value) {
@@ -211,7 +203,7 @@ final class SaverScene extends FrameLayout {
             Date now = new Date();
             boolean h24 = DateFormat.is24HourFormat(getContext());
             timeText = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now);
-            dateText = new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now);
+            dateText = new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now).toUpperCase(Locale.getDefault());
         }
 
         private void moveDrift(boolean animate) {
@@ -289,7 +281,7 @@ final class SaverScene extends FrameLayout {
             float tw = timePaint.measureText(timeText);
             canvas.drawText(timeText, cx - tw / 2f, cy + Ui.uf(90f), timePaint);
             float dw = datePaint.measureText(dateText);
-            canvas.drawText(dateText, cx - dw / 2f, cy + Ui.uf(160f), datePaint);
+            canvas.drawText(dateText, cx - dw / 2f, cy + Ui.uf(156f), datePaint);
         }
     }
 }

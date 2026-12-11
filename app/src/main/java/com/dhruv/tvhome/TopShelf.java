@@ -237,6 +237,7 @@ final class TopShelf {
 
             TextView title = new TextView(c);
             title.setText(p.title);
+            title.setTypeface(Fonts.semibold());
             title.setTextColor(0xFFFFFFFF);
             title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(23f));
             title.setSingleLine(true);

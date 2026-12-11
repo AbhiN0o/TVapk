@@ -13,8 +13,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /**
- * tvOS 26 Liquid Glass panel without live blur overhead.
- * Used as a sibling behind Dock so dock scrolling never invalidates glass!
+ * Refined tvOS 26 Liquid Glass surface without live blur overhead.
+ * Samples pre-blurred wallpaper, overlays a restrained smoke-glass gradient,
+ * subtle top sheen, and a razor-thin 1.3px specular hairline rim.
  */
 final class GlassPanel extends FrameLayout {
 
@@ -29,8 +30,8 @@ final class GlassPanel extends FrameLayout {
     private final Matrix matrix = new Matrix();
     private final int[] loc = new int[2];
 
-    private int tintTop = 0x36FFFFFF;
-    private int tintBottom = 0x16FFFFFF;
+    private int tintTop = 0x20FFFFFF;
+    private int tintBottom = 0x0BFFFFFF;
     private boolean rim = true;
 
     private Bitmap shaderBmpA;
@@ -44,7 +45,7 @@ final class GlassPanel extends FrameLayout {
         this.radius = radiusPx;
         setWillNotDraw(false);
         rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(Ui.uf(2.2f));
+        rimPaint.setStrokeWidth(Ui.uf(1.4f));
     }
 
     @Override
@@ -75,10 +76,11 @@ final class GlassPanel extends FrameLayout {
         if (w <= 0 || h <= 0) return;
         tintPaint.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{tintTop, tintBottom}, null, Shader.TileMode.CLAMP));
-        sheenPaint.setShader(new LinearGradient(0, 0, 0, Math.max(1f, h * 0.30f),
-                new int[]{0x24FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-        rimPaint.setShader(new LinearGradient(0, 0, w * 0.4f, h,
-                new int[]{0x96FFFFFF, 0x20FFFFFF, 0x48FFFFFF}, new float[]{0f, 0.52f, 1f},
+        sheenPaint.setShader(new LinearGradient(0, 0, 0, Math.max(1f, h * 0.24f),
+                new int[]{0x18FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        // Hairline catchlight: brightest along top edge, fading softly into glass sides
+        rimPaint.setShader(new LinearGradient(0, 0, w * 0.25f, h,
+                new int[]{0x64FFFFFF, 0x16FFFFFF, 0x26FFFFFF}, new float[]{0f, 0.48f, 1f},
                 Shader.TileMode.CLAMP));
     }
 
@@ -93,7 +95,7 @@ final class GlassPanel extends FrameLayout {
         float w = getWidth();
         float h = getHeight();
         rect.set(0, 0, w, h);
-        float inset = Ui.uf(1.1f);
+        float inset = Ui.uf(0.8f);
         rimRect.set(inset, inset, w - inset, h - inset);
 
         getLocationInWindow(loc);

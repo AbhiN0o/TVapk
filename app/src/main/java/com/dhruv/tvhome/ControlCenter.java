@@ -13,11 +13,7 @@ import android.widget.TextView;
 import java.util.List;
 
 /**
- * Right-edge slide-over Apple TV Control Center:
- *  - Launch 3D Kinetic Time Sculptures (ClockClock / Pendulum Wave / Sisyphus Sand) + Finish
- *  - Direct HDMI / TV Input Switcher
- *  - Quick Wallpaper Next, Source Switch, Clock Stretch & Depth Clouds
- *  - Sleep Timer, Night Dimmer, All Apps Grid, RAM Cleaner & System Settings
+ * Flagship slide-over Apple TV Control Center with vector glyphs & Lato typography.
  */
 final class ControlCenter extends Overlay {
 
@@ -29,8 +25,8 @@ final class ControlCenter extends Overlay {
         void onCycleWallSource();
         void onCycleClockStretch();
         void onToggleDepthClouds();
-        void onLaunchKineticSaver();
-        void onCycleKineticMode();
+        void onLaunchLivingArt();
+        void onCycleLivingArtMode();
         void onOpenAllAppsGrid();
         void onFreeRam();
         void onNowPlayingToggle();
@@ -47,7 +43,7 @@ final class ControlCenter extends Overlay {
 
     ControlCenter(Context c, Backdrop backdrop, String statusLine, String sleepLabel,
                   String dimmerLabel, String sourceLabel, String sceneLabel, String stretchLabel,
-                  boolean depthOn, String kineticLabel, List<TvInputs.Input> inputs,
+                  boolean depthOn, String artLabel, List<TvInputs.Input> inputs,
                   NowPlayingService.Track track, final Callbacks cb) {
         super(c);
 
@@ -57,43 +53,46 @@ final class ControlCenter extends Overlay {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         drawer = new GlassPanel(c, backdrop, Ui.uf(42f));
-        drawer.setTint(0x9A131A2E, 0xB40A0E1B);
+        drawer.setTint(0xA6101524, 0xC0090C16);
 
         LinearLayout outer = new LinearLayout(c);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setPadding(Ui.u(32), Ui.u(34), Ui.u(32), Ui.u(28));
+        outer.setPadding(Ui.u(32), Ui.u(36), Ui.u(32), Ui.u(28));
 
         TextView title = new TextView(c);
         title.setText("Control Center");
+        title.setTypeface(Fonts.light());
         title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(42f));
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(40f));
         title.setPadding(Ui.u(24), 0, Ui.u(24), Ui.u(6));
         outer.addView(title);
 
         TextView sub = new TextView(c);
         sub.setText(statusLine);
-        sub.setTextColor(0xB3C8DAFF);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(23f));
+        sub.setTypeface(Fonts.regular());
+        sub.setTextColor(0xA8C8DAFF);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(21f));
         sub.setSingleLine(true);
         sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        sub.setPadding(Ui.u(24), 0, Ui.u(24), Ui.u(16));
+        sub.setPadding(Ui.u(24), 0, Ui.u(24), Ui.u(18));
         outer.addView(sub);
 
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
 
         if (track != null) {
             addSection(c, col, "Now Playing");
-            addAction(c, col, (track.playing ? "Pause: " : "Play: ") + track.title, new Runnable() {
+            addAction(c, col, Glyphs.PLAY, (track.playing ? "Pause: " : "Play: ") + track.title, new Runnable() {
                 @Override
                 public void run() {
                     cb.onNowPlayingToggle();
                 }
             });
-            addAction(c, col, "Next Track", new Runnable() {
+            addAction(c, col, Glyphs.NEXT, "Next Track", new Runnable() {
                 @Override
                 public void run() {
                     cb.onNowPlayingNext();
@@ -101,34 +100,34 @@ final class ControlCenter extends Overlay {
             });
         }
 
-        addSection(c, col, "3D Kinetic Time Sculptures");
-        addAction(c, col, "Launch: " + kineticLabel, new Runnable() {
+        addSection(c, col, "3D Living Time Installations");
+        addAction(c, col, Glyphs.SPARKLE, artLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
                     @Override
                     public void run() {
-                        cb.onLaunchKineticSaver();
+                        cb.onLaunchLivingArt();
                     }
                 });
             }
         });
-        addAction(c, col, "Switch Sculpture  (Next)", new Runnable() {
+        addAction(c, col, Glyphs.NEXT, "Switch Installation  (Next)", new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
                     @Override
                     public void run() {
-                        cb.onCycleKineticMode();
+                        cb.onCycleLivingArtMode();
                     }
                 });
             }
         });
 
         if (inputs != null && !inputs.isEmpty()) {
-            addSection(c, col, "TV Inputs (HDMI / AV)");
+            addSection(c, col, "TV Inputs");
             for (final TvInputs.Input in : inputs) {
-                addAction(c, col, "Switch to " + in.label, new Runnable() {
+                addAction(c, col, Glyphs.HDMI, in.label, new Runnable() {
                     @Override
                     public void run() {
                         close(new Runnable() {
@@ -142,8 +141,8 @@ final class ControlCenter extends Overlay {
             }
         }
 
-        addSection(c, col, "Wallpaper, Glass Clock & Mood");
-        addAction(c, col, "Next Wallpaper: " + sceneLabel, new Runnable() {
+        addSection(c, col, "Atmosphere & Glass Clock");
+        addAction(c, col, Glyphs.PHOTO, "Next: " + sceneLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -154,7 +153,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Source: " + sourceLabel + "  (Switch)", new Runnable() {
+        addAction(c, col, Glyphs.LAYERS, "Source: " + sourceLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -165,7 +164,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Clock Height: " + stretchLabel, new Runnable() {
+        addAction(c, col, Glyphs.CLOCK, "Clock Height: " + stretchLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -176,7 +175,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Depth Occlusion & Clouds: " + (depthOn ? "On" : "Off"), new Runnable() {
+        addAction(c, col, Glyphs.LAYERS, "Depth Occlusion: " + (depthOn ? "On" : "Off"), new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -187,7 +186,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Night Dimmer: " + dimmerLabel, new Runnable() {
+        addAction(c, col, Glyphs.SUN, "Night Dimmer: " + dimmerLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -198,7 +197,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Sleep Timer: " + sleepLabel, new Runnable() {
+        addAction(c, col, Glyphs.MOON, "Sleep Timer: " + sleepLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -210,41 +209,8 @@ final class ControlCenter extends Overlay {
             }
         });
 
-        addSection(c, col, "Apps & System Tools");
-        addAction(c, col, "Open Full All Apps Grid", new Runnable() {
-            @Override
-            public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenAllAppsGrid();
-                    }
-                });
-            }
-        });
-        addAction(c, col, "Clean Background RAM", new Runnable() {
-            @Override
-            public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onFreeRam();
-                    }
-                });
-            }
-        });
-        addAction(c, col, "Launcher Settings", new Runnable() {
-            @Override
-            public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenLauncherSettings();
-                    }
-                });
-            }
-        });
-        addAction(c, col, "Wi-Fi & Network", new Runnable() {
+        addSection(c, col, "Quick Access");
+        addAction(c, col, Glyphs.WIFI, "Wi-Fi & Network", new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -255,7 +221,29 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Bluetooth & Remotes", new Runnable() {
+        addAction(c, col, Glyphs.APPS, "All Apps Library", new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onOpenAllAppsGrid();
+                    }
+                });
+            }
+        });
+        addAction(c, col, Glyphs.BOLT, "Clean Background RAM", new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onFreeRam();
+                    }
+                });
+            }
+        });
+        addAction(c, col, Glyphs.BLUETOOTH, "Bluetooth & Remotes", new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -266,7 +254,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Display & Sound Settings", new Runnable() {
+        addAction(c, col, Glyphs.DISPLAY, "Display & Sound", new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -277,7 +265,18 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Android TV Settings", new Runnable() {
+        addAction(c, col, Glyphs.SLIDERS, "Launcher Settings", new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onOpenLauncherSettings();
+                    }
+                });
+            }
+        });
+        addAction(c, col, Glyphs.GEAR, "Android TV Settings", new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -288,7 +287,7 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "ADB Top Shelf / Now Playing Status", new Runnable() {
+        addAction(c, col, Glyphs.INFO, "Permissions Status", new Runnable() {
             @Override
             public void run() {
                 cb.onShowGrantHelp();
@@ -303,7 +302,7 @@ final class ControlCenter extends Overlay {
         drawer.addView(outer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LayoutParams dlp = new LayoutParams(Ui.u(660), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT);
+        LayoutParams dlp = new LayoutParams(Ui.u(640), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT);
         dlp.topMargin = Ui.u(36);
         dlp.bottomMargin = Ui.u(36);
         dlp.rightMargin = Ui.u(36);
@@ -313,15 +312,16 @@ final class ControlCenter extends Overlay {
     private void addSection(Context c, LinearLayout col, String text) {
         TextView h = new TextView(c);
         h.setText(text.toUpperCase());
-        h.setTextColor(0x99A8C5FF);
-        h.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(20f));
-        h.setLetterSpacing(0.12f);
-        h.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(6));
+        h.setTypeface(Fonts.semibold());
+        h.setTextColor(0x88A8C5FF);
+        h.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(18f));
+        h.setLetterSpacing(0.14f);
+        h.setPadding(Ui.u(24), Ui.u(22), Ui.u(24), Ui.u(8));
         col.addView(h);
     }
 
-    private void addAction(Context c, LinearLayout col, String label, final Runnable r) {
-        MenuRow row = new MenuRow(c, label, 28f);
+    private void addAction(Context c, LinearLayout col, int glyph, String label, final Runnable r) {
+        MenuRow row = new MenuRow(c, glyph, label, 26f);
         row.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {

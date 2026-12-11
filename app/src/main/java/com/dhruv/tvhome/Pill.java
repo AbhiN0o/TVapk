@@ -7,7 +7,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.TextView;
 
-/** Rounded Liquid Glass pill button (top bar, Now Playing, category filters). */
+/** Rounded Liquid Glass pill button (used for category filter tabs in All Apps). */
 final class Pill extends TextView {
 
     private final GradientDrawable idle;
@@ -19,7 +19,8 @@ final class Pill extends TextView {
     Pill(Context c, String text) {
         super(c);
         setText(text);
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(24f));
+        setTypeface(Fonts.semibold());
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(22f));
         setGravity(Gravity.CENTER);
         setSingleLine(true);
         setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -27,15 +28,15 @@ final class Pill extends TextView {
         setFocusable(true);
         setClickable(true);
 
-        idle = Ui.round(0x2EFFFFFF, Ui.uf(40f));
-        idle.setStroke(Ui.u(2), 0x48FFFFFF);
-        selectedIdle = Ui.round(0x52FFFFFF, Ui.uf(40f));
-        selectedIdle.setStroke(Ui.u(2), 0x88FFFFFF);
-        lit = Ui.round(0xF8FFFFFF, Ui.uf(40f));
+        idle = Ui.round(0x24FFFFFF, Ui.uf(40f));
+        idle.setStroke(Ui.u(1.4f), 0x3EFFFFFF);
+        selectedIdle = Ui.round(0x46FFFFFF, Ui.uf(40f));
+        selectedIdle.setStroke(Ui.u(1.4f), 0x78FFFFFF);
+        lit = Ui.round(0xF6F6FAFF, Ui.uf(40f));
 
         applyVisual(false);
 
-        focusSpring = new Spring(500f, 0.70f, 0.002f, new Spring.Listener() {
+        focusSpring = new Spring(480f, 0.72f, 0.002f, new Spring.Listener() {
             @Override
             public void onSpring(float value) {
                 float s = 1f + 0.08f * value;
@@ -53,12 +54,12 @@ final class Pill extends TextView {
     private void applyVisual(boolean focused) {
         if (focused) {
             setBackground(lit);
-            setTextColor(0xFF10131F);
+            setTextColor(0xFF0E121B);
             setShadowLayer(0f, 0f, 0f, 0);
         } else {
             setBackground(selectedState ? selectedIdle : idle);
-            setTextColor(0xFFFFFFFF);
-            setShadowLayer(Ui.uf(4f), 0f, Ui.uf(1f), 0x66000000);
+            setTextColor(0xF0FFFFFF);
+            setShadowLayer(Ui.uf(4f), 0f, Ui.uf(1f), 0x55000000);
         }
     }
 

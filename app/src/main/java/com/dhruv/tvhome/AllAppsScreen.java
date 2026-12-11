@@ -29,7 +29,7 @@ final class AllAppsScreen extends Overlay {
     private List<CardArt> sourceArts = new ArrayList<>();
     private Set<String> hiddenSet;
     private int fxTier;
-    private int activeCat = 0; // 0=All, 1=Media, 2=Games, 3=Tools
+    private int activeCat = 0;
 
     AllAppsScreen(Context c, Backdrop backdrop, Callbacks callbacks) {
         super(c);
@@ -37,23 +37,22 @@ final class AllAppsScreen extends Overlay {
 
         GlassPanel panel = new GlassPanel(c, backdrop, 0f);
         panel.setRim(false);
-        panel.setTint(0xBC0F1424, 0xE2080B14);
+        panel.setTint(0xC20D1220, 0xE6070A12);
         addView(panel, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView title = new TextView(c);
         title.setText("All Apps");
+        title.setTypeface(Fonts.light());
         title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(62f));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(58f));
         title.setIncludeFontPadding(false);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         LayoutParams tl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
         tl.leftMargin = Ui.u(96);
         tl.topMargin = Ui.u(48);
         addView(title, tl);
 
-        // Category tabs on top right
         LinearLayout tabBar = new LinearLayout(c);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         String[] labels = {"All", "Media", "Games", "Tools"};
@@ -82,31 +81,32 @@ final class AllAppsScreen extends Overlay {
             });
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) plp.leftMargin = Ui.u(16);
+            if (i > 0) plp.leftMargin = Ui.u(14);
             tabBar.addView(p, plp);
             tabs[i] = p;
         }
         LayoutParams tbl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.RIGHT);
-        tbl.topMargin = Ui.u(58);
+        tbl.topMargin = Ui.u(56);
         tbl.rightMargin = Ui.u(96);
         addView(tabBar, tbl);
 
         subtitle = new TextView(c);
-        subtitle.setText("Loading apps…");
-        subtitle.setTextColor(0xB3FFFFFF);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(26f));
+        subtitle.setText("Loading\u2026");
+        subtitle.setTypeface(Fonts.regular());
+        subtitle.setTextColor(0x99FFFFFF);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(24f));
         subtitle.setIncludeFontPadding(false);
         LayoutParams sl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
-        sl.leftMargin = Ui.u(100);
-        sl.topMargin = Ui.u(126);
+        sl.leftMargin = Ui.u(98);
+        sl.topMargin = Ui.u(122);
         addView(subtitle, sl);
 
         grid = new Grid(c, 6, 40, 20, 96, 34, 80, 44);
         LayoutParams gl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        gl.topMargin = Ui.u(184);
+        gl.topMargin = Ui.u(180);
         addView(grid, gl);
     }
 
@@ -156,10 +156,10 @@ final class AllAppsScreen extends Overlay {
             tiles.add(t);
         }
         grid.setTiles(tiles);
-        String catName = activeCat == 0 ? "all apps"
+        String catName = activeCat == 0 ? "apps"
                 : (activeCat == CardArt.CAT_MEDIA ? "media apps"
                 : (activeCat == CardArt.CAT_GAMES ? "games" : "tools"));
-        subtitle.setText(tiles.size() + " " + catName + "   ·   Hold OK for options   ·   Back to close");
+        subtitle.setText(tiles.size() + " " + catName);
         if (focusGrid && !tiles.isEmpty()) {
             grid.post(new Runnable() {
                 @Override
@@ -180,12 +180,8 @@ final class AllAppsScreen extends Overlay {
         }
     }
 
-    void release() {
-        grid.clear();
-    }
+    void release() { grid.clear(); }
 
     @Override
-    protected View contentView() {
-        return null;
-    }
+    protected View contentView() { return null; }
 }

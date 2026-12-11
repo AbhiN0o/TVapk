@@ -22,8 +22,10 @@ import android.widget.TextView;
 import java.util.HashMap;
 
 /**
- * tvOS 26 style 16:9 app tile with luminous glass focus rim, dynamic sheen,
- * 3D parallax tilt (Full), hardware layer caching during motion, and 3-tier FX.
+ * Apple TV flagship 16:9 app card:
+ *  - Unfocused cards rest quietly (91% alpha, whisper hairline rim) so focus pops unmistakably
+ *  - Focused card lifts with spring physics, crisp luminous inner specular border, dynamic gloss,
+ *    multi-layer soft shadow, and bundled Lato Semibold typography
  */
 final class AppTile extends FrameLayout {
 
@@ -86,7 +88,7 @@ final class AppTile extends FrameLayout {
         this.fxTier = fxTier;
         this.dw = designW;
         this.dh = Math.round(designW * 9f / 16f);
-        this.labelH = Math.round(70f * designW / 320f);
+        this.labelH = Math.round(68f * designW / 320f);
         final float k = designW / 320f;
 
         lift = Ui.uf(9f * k);
@@ -111,7 +113,7 @@ final class AppTile extends FrameLayout {
         addView(shadow, slp);
 
         card = new FrameLayout(c);
-        final float radius = Ui.uf(28f * k);
+        final float radius = Ui.uf(26f * k);
         card.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline outline) {
@@ -143,9 +145,18 @@ final class AppTile extends FrameLayout {
             icon = null;
         }
 
+        // Subtle idle border so dark tiles never vanish into dark wallpapers
+        View idleRim = new View(c);
+        GradientDrawable idleD = new GradientDrawable();
+        idleD.setColor(0x00000000);
+        idleD.setCornerRadius(radius);
+        idleD.setStroke(Math.max(1, Ui.u(1.2f * k)), 0x26FFFFFF);
+        idleRim.setBackground(idleD);
+        card.addView(idleRim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
         gloss = new View(c);
         gloss.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0x00FFFFFF, 0x48FFFFFF, 0x00FFFFFF}));
+                new int[]{0x00FFFFFF, 0x42FFFFFF, 0x00FFFFFF}));
         gloss.setRotation(20f);
         gloss.setAlpha(0f);
         card.addView(gloss, new LayoutParams(Ui.u(165 * k), Ui.u(dh * 2), Gravity.CENTER));
@@ -154,22 +165,24 @@ final class AppTile extends FrameLayout {
         GradientDrawable rimDrawable = new GradientDrawable();
         rimDrawable.setColor(0x00000000);
         rimDrawable.setCornerRadius(radius);
-        rimDrawable.setStroke(Math.max(2, Ui.u(3.2f * k)), 0xCCFFFFFF);
+        rimDrawable.setStroke(Math.max(2, Ui.u(2.8f * k)), 0xE6FFFFFF);
         glassRim.setBackground(rimDrawable);
         glassRim.setAlpha(0f);
         card.addView(glassRim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         labelView = new TextView(c);
         labelView.setText(a.label);
+        labelView.setTypeface(Fonts.semibold());
         labelView.setTextColor(0xFFFFFFFF);
-        labelView.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(designW >= 300 ? 30f : 25f));
+        labelView.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(designW >= 300 ? 27f : 23f));
+        labelView.setLetterSpacing(0.02f);
         labelView.setGravity(Gravity.CENTER);
         labelView.setSingleLine(true);
         labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labelView.setShadowLayer(Ui.uf(8f), 0f, Ui.uf(2f), 0xAA000000);
         labelView.setAlpha(0f);
-        LayoutParams llp = new LayoutParams(Ui.u(dw), Ui.u(labelH - 18f * k));
-        llp.topMargin = Ui.u(dh) + Ui.u(26f * k);
+        LayoutParams llp = new LayoutParams(Ui.u(dw), Ui.u(labelH - 16f * k));
+        llp.topMargin = Ui.u(dh) + Ui.u(24f * k);
         addView(labelView, llp);
 
         Spring.Listener update = new Spring.Listener() {
@@ -178,9 +191,9 @@ final class AppTile extends FrameLayout {
                 apply();
             }
         };
-        focus = new Spring(400f, 0.64f, 0.002f, update);
-        tiltX = new Spring(250f, 0.52f, 0.06f, update);
-        tiltY = new Spring(250f, 0.52f, 0.06f, update);
+        focus = new Spring(400f, 0.66f, 0.002f, update);
+        tiltX = new Spring(250f, 0.54f, 0.06f, update);
+        tiltY = new Spring(250f, 0.54f, 0.06f, update);
         bump = new Spring(520f, 0.42f, 0.002f, update);
         press = new Spring(620f, 0.80f, 0.002f, update);
         grab = new Spring(420f, 0.70f, 0.002f, update);
@@ -189,21 +202,10 @@ final class AppTile extends FrameLayout {
         apply();
     }
 
-    int tileWidthPx() {
-        return Ui.u(dw);
-    }
-
-    int tileHeightPx() {
-        return Ui.u(dh + labelH);
-    }
-
-    View cardView() {
-        return card;
-    }
-
-    void setFocusCallback(FocusCallback cb) {
-        focusCallback = cb;
-    }
+    int tileWidthPx() { return Ui.u(dw); }
+    int tileHeightPx() { return Ui.u(dh + labelH); }
+    View cardView() { return card; }
+    void setFocusCallback(FocusCallback cb) { focusCallback = cb; }
 
     void setEffectsTier(int tier) {
         this.fxTier = tier;
@@ -220,7 +222,7 @@ final class AppTile extends FrameLayout {
         setTranslationY(Ui.uf(20f));
         animate().alpha(1f).translationY(0f)
                 .setStartDelay(delayMs)
-                .setDuration(250L)
+                .setDuration(260L)
                 .setInterpolator(new DecelerateInterpolator(2f))
                 .start();
     }
@@ -233,9 +235,7 @@ final class AppTile extends FrameLayout {
         bump.animateTo(0f);
     }
 
-    void setGrabbed(boolean grabbed) {
-        grab.animateTo(grabbed ? 1f : 0f);
-    }
+    void setGrabbed(boolean grabbed) { grab.animateTo(grabbed ? 1f : 0f); }
 
     void slideFrom(float dx) {
         slide.set(dx);
@@ -250,8 +250,8 @@ final class AppTile extends FrameLayout {
         if (gained) {
             focus.animateTo(1f);
             if (fxTier == Prefs.FX_FULL) {
-                tiltX.set(-dirX * 7.5f);
-                tiltY.set(dirY * 6.5f);
+                tiltX.set(-dirX * 7.0f);
+                tiltY.set(dirY * 6.0f);
                 tiltX.animateTo(0f);
                 tiltY.animateTo(0f);
             }
@@ -284,29 +284,30 @@ final class AppTile extends FrameLayout {
 
         float p = focus.value;
         float a = Ui.clamp01(p);
-        float scaleDelta = full ? 0.15f : (lite ? 0.08f : 0.115f);
+        float scaleDelta = full ? 0.14f : (lite ? 0.08f : 0.115f);
         float s = 1f + scaleDelta * p + 0.08f * grab.value - 0.035f * press.value;
         float b = bump.value;
 
         setTranslationX(slide.value);
         card.setScaleX(s);
         card.setScaleY(s);
+        card.setAlpha(0.89f + 0.11f * a); // Quiet resting tiles -> vibrant focused tile!
         card.setTranslationX(b * bumpDx * nudgeX);
         card.setTranslationY(-lift * (p + grab.value) + b * bumpDy * nudgeY);
 
-        shadow.setAlpha(Ui.clamp01(a + 0.4f * grab.value) * (lite ? 0.42f : 0.65f));
+        shadow.setAlpha(Ui.clamp01(a + 0.4f * grab.value) * (lite ? 0.42f : 0.68f));
         shadow.setScaleX(s);
         shadow.setScaleY(s);
-        shadow.setTranslationY(Ui.uf(10f) * (p + grab.value));
+        shadow.setTranslationY(Ui.uf(11f) * (p + grab.value));
 
         glassRim.setAlpha(a * (lite ? 0.85f : 1f));
 
         labelView.setAlpha(a);
-        labelView.setTranslationY((1f - a) * -Ui.uf(8f));
+        labelView.setTranslationY((1f - a) * -Ui.uf(6f));
 
         if (full) {
-            float ry = tiltX.value - b * bumpDx * 7.5f;
-            float rx = tiltY.value + b * bumpDy * 6.5f;
+            float ry = tiltX.value - b * bumpDx * 7.0f;
+            float rx = tiltY.value + b * bumpDy * 6.0f;
             card.setRotationY(ry);
             card.setRotationX(rx);
             if (icon != null) {
@@ -314,7 +315,7 @@ final class AppTile extends FrameLayout {
                 icon.setTranslationY(rx * parallax);
             }
             gloss.setTranslationX(ry * glossShift);
-            gloss.setAlpha(a * 0.92f);
+            gloss.setAlpha(a * 0.88f);
         } else {
             card.setRotationX(0f);
             card.setRotationY(0f);
@@ -323,7 +324,7 @@ final class AppTile extends FrameLayout {
                 icon.setTranslationY(0f);
             }
             gloss.setTranslationX(0f);
-            gloss.setAlpha(lite ? 0f : a * 0.42f);
+            gloss.setAlpha(lite ? 0f : a * 0.36f);
         }
 
         setTranslationZ(p > 0.01f || grab.value > 0.01f ? 3f : 0f);
@@ -340,9 +341,9 @@ final class AppTile extends FrameLayout {
         Canvas c = new Canvas(bmp);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(0xFF000000);
-        p.setMaskFilter(new BlurMaskFilter(Ui.uf(24f * k), BlurMaskFilter.Blur.NORMAL));
+        p.setMaskFilter(new BlurMaskFilter(Ui.uf(26f * k), BlurMaskFilter.Blur.NORMAL));
         RectF r = new RectF(pad, pad + Ui.uf(14f * k), w - pad, h - pad + Ui.uf(10f * k));
-        c.drawRoundRect(r, Ui.uf(28f * k), Ui.uf(28f * k), p);
+        c.drawRoundRect(r, Ui.uf(26f * k), Ui.uf(26f * k), p);
         SHADOWS.put(dw, bmp);
         return bmp;
     }

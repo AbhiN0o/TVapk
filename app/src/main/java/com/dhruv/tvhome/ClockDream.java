@@ -6,7 +6,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** System screensaver ("Daydream") supporting 3D Kinetic Time Sculptures & Depth Aerial. */
+/** System screensaver ("Daydream") running the 5 3D Living Installations & Depth Aerial. */
 public class ClockDream extends DreamService {
 
     private SaverScene scene;
@@ -19,9 +19,10 @@ public class ClockDream extends DreamService {
         setFullscreen(true);
         setScreenBright(true);
         Ui.init(this);
+        Fonts.init(this);
         final Prefs prefs = new Prefs(this);
         final int style = prefs.saverStyle();
-        scene = new SaverScene(this, style, prefs.kineticMode(), prefs.kineticFinish(), prefs.watchFinish());
+        scene = new SaverScene(this, style, prefs.livingArtMode(), prefs.livingArtGallery(), prefs.watchFinish());
         setContentView(scene);
         if (style == Prefs.SAVER_DEPTH_AERIAL || style == Prefs.SAVER_AMBIENT_PAN) {
             worker = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());

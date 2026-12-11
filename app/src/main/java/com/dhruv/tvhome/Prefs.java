@@ -28,20 +28,20 @@ final class Prefs {
     static final int CLOCK_EDITORIAL = 2;
     static final int CLOCK_CRISP = 3;
 
-    static final int STRETCH_IOS26 = 0;      // Signature iOS 26 elongated tall glass clock!
-    static final int STRETCH_ULTRA_TALL = 1; // Full-sky dramatic tall statement clock
-    static final int STRETCH_CLASSIC = 2;    // Standard proportions
+    static final int STRETCH_IOS26 = 0;
+    static final int STRETCH_ULTRA_TALL = 1;
+    static final int STRETCH_CLASSIC = 2;
 
     static final int LAYOUT_CENTER_DEPTH = 0;
     static final int LAYOUT_TOP_LEFT = 1;
 
-    static final int SHELF_IN_DOCK = 0;      // Clean unobstructed sky for giant iOS 26 clock; Recent lives in Dock rows!
-    static final int SHELF_WATCH_NEXT = 1;   // Show Watch Next / Recent floating row above the dock
-    static final int SHELF_OFF = 2;          // Strictly no middle shelf
+    static final int SHELF_IN_DOCK = 0;
+    static final int SHELF_WATCH_NEXT = 1;
+    static final int SHELF_OFF = 2;
 
-    static final int SAVER_KINETIC_3D = 0;   // 3D Real-World Kinetic Art Sculptures!
+    static final int SAVER_LIVING_ART = 0;   // 5 Real-World 3D Living Installations!
     static final int SAVER_DEPTH_AERIAL = 1;
-    static final int SAVER_WATCH_3D = 2;     // Optional 3D Tourbillon Watch
+    static final int SAVER_WATCH_3D = 2;
     static final int SAVER_DRIFT_OLED = 3;
     static final int SAVER_AMBIENT_PAN = 4;
 
@@ -52,7 +52,6 @@ final class Prefs {
         sp = c.getApplicationContext().getSharedPreferences("home", Context.MODE_PRIVATE);
     }
 
-    // ---- wallpaper & depth ----
     int wallSource() { return sp.getInt("wallSourceV4", SRC_DAILY_UHD); }
     void setWallSource(int i) { sp.edit().putInt("wallSourceV4", i).apply(); }
 
@@ -89,7 +88,6 @@ final class Prefs {
     int rotateMin() { return sp.getInt("rotateMin", 30); }
     void setRotateMin(int m) { sp.edit().putInt("rotateMin", m).apply(); }
 
-    // ---- performance & look ----
     int effectsTier() {
         if (sp.contains("effectsTier")) return sp.getInt("effectsTier", FX_BALANCED);
         return sp.getBoolean("lite", false) ? FX_LITE : FX_BALANCED;
@@ -104,7 +102,6 @@ final class Prefs {
     boolean sounds() { return sp.getBoolean("sounds", true); }
     void setSounds(boolean v) { sp.edit().putBoolean("sounds", v).apply(); }
 
-    // ---- power features ----
     boolean weatherOn() { return sp.getBoolean("weatherOn", true); }
     void setWeatherOn(boolean v) { sp.edit().putBoolean("weatherOn", v).apply(); }
 
@@ -123,36 +120,29 @@ final class Prefs {
     String bootApp() { return sp.getString("bootApp", ""); }
     void setBootApp(String pkg) { sp.edit().putString("bootApp", pkg == null ? "" : pkg).apply(); }
 
-    // ---- 3D kinetic screensaver & optional watch ----
     int saverMin() { return sp.getInt("saverMin", 5); }
     void setSaverMin(int m) { sp.edit().putInt("saverMin", m).apply(); }
 
-    int saverStyle() { return sp.getInt("saverStyleV5", SAVER_KINETIC_3D); }
-    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV5", s).apply(); }
+    int saverStyle() { return sp.getInt("saverStyleV6", SAVER_LIVING_ART); }
+    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV6", s).apply(); }
 
-    int kineticMode() { return sp.getInt("kineticMode", KineticTimeView.MODE_CLOCKCLOCK); }
-    void setKineticMode(int m) { sp.edit().putInt("kineticMode", m).apply(); }
+    int livingArtMode() { return sp.getInt("livingArtMode", LivingArtView.MODE_FERROLIC); }
+    void setLivingArtMode(int m) { sp.edit().putInt("livingArtMode", m).apply(); }
 
-    int kineticFinish() { return sp.getInt("kineticFinish", 0); }
-    void setKineticFinish(int f) { sp.edit().putInt("kineticFinish", f).apply(); }
+    int livingArtGallery() { return sp.getInt("livingArtGallery", 0); }
+    void setLivingArtGallery(int g) { sp.edit().putInt("livingArtGallery", g).apply(); }
 
     int watchFinish() { return sp.getInt("watchFinish", 0); }
     void setWatchFinish(int f) { sp.edit().putInt("watchFinish", f).apply(); }
 
-    // ---- apps & custom names ----
     boolean showHidden() { return sp.getBoolean("showHidden", false); }
     void setShowHidden(boolean v) { sp.edit().putBoolean("showHidden", v).apply(); }
 
-    String customLabel(String pkg) {
-        return sp.getString("lbl_" + pkg, null);
-    }
+    String customLabel(String pkg) { return sp.getString("lbl_" + pkg, null); }
 
     void setCustomLabel(String pkg, String label) {
-        if (label == null || label.trim().isEmpty()) {
-            sp.edit().remove("lbl_" + pkg).apply();
-        } else {
-            sp.edit().putString("lbl_" + pkg, label.trim()).apply();
-        }
+        if (label == null || label.trim().isEmpty()) sp.edit().remove("lbl_" + pkg).apply();
+        else sp.edit().putString("lbl_" + pkg, label.trim()).apply();
     }
 
     Map<String, String> allCustomLabels() {
@@ -198,7 +188,6 @@ final class Prefs {
         sp.edit().putStringSet("hidden", new HashSet<>(set)).apply();
     }
 
-    // ---- history ----
     private History history() {
         if (history == null) history = History.parse(sp.getString("hist", ""), sp.getString("recent", ""));
         return history;

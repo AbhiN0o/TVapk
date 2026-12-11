@@ -12,14 +12,16 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/** Hold-OK frosted Liquid Glass action sheet. */
+/** Hold-OK frosted Liquid Glass action sheet with crisp vector glyphs and Lato typography. */
 final class ActionSheet extends Overlay {
 
     static final class Item {
+        final int glyph;
         final String label;
         final Runnable action;
 
-        Item(String label, Runnable action) {
+        Item(int glyph, String label, Runnable action) {
+            this.glyph = glyph;
             this.label = label;
             this.action = action;
         }
@@ -30,24 +32,25 @@ final class ActionSheet extends Overlay {
     ActionSheet(Context c, Backdrop backdrop, String title, List<Item> items) {
         super(c);
         View scrim = new View(c);
-        scrim.setBackgroundColor(0xA0000000);
+        scrim.setBackgroundColor(0x98000000);
         addView(scrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         card = new GlassPanel(c, backdrop, Ui.uf(36f));
-        card.setTint(0x90141A2E, 0xA20D1120);
+        card.setTint(0xA4101524, 0xBC090C16);
 
         LinearLayout outer = new LinearLayout(c);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setPadding(Ui.u(28), Ui.u(30), Ui.u(28), Ui.u(26));
+        outer.setPadding(Ui.u(28), Ui.u(32), Ui.u(28), Ui.u(26));
 
         TextView t = new TextView(c);
         t.setText(title);
+        t.setTypeface(Fonts.semibold());
         t.setTextColor(0xFFFFFFFF);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(36f));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(34f));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setPadding(Ui.u(30), 0, Ui.u(30), Ui.u(16));
+        t.setPadding(Ui.u(28), 0, Ui.u(28), Ui.u(18));
         outer.addView(t);
 
         ScrollView sv = new ScrollView(c);
@@ -55,7 +58,7 @@ final class ActionSheet extends Overlay {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         for (final Item item : items) {
-            MenuRow row = new MenuRow(c, item.label, 30f);
+            MenuRow row = new MenuRow(c, item.glyph, item.label, 27f);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -63,7 +66,7 @@ final class ActionSheet extends Overlay {
                 }
             });
             col.addView(row, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(74)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(70)));
         }
         sv.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -72,7 +75,7 @@ final class ActionSheet extends Overlay {
 
         card.addView(outer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        addView(card, new LayoutParams(Ui.u(680), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        addView(card, new LayoutParams(Ui.u(640), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
     }
 
     @Override
