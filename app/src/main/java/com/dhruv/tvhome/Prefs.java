@@ -14,10 +14,10 @@ import java.util.Set;
 /** Everything the launcher remembers (SharedPreferences). Small and local. */
 final class Prefs {
 
-    static final int SRC_CURATED_UHD = 0;  // 16 Hand-Curated Mature Architectural/Alpine UHD Depth Photos (Default!)
-    static final int SRC_LIVE_SHADERS = 1; // 4 Real Hardware OpenGL ES 2.0 Live Shaders
+    static final int SRC_CURATED_UHD = 0;  // 16 Hand-Curated Dark Centered-Peak UHD Depth Photos
+    static final int SRC_DARK_STUDIO = 1;  // 8 Purpose-Built Dark Architectural & Alpine Depth Scenes
     static final int SRC_DAILY_BING = 2;   // Bing Daily UHD Archive
-    static final int SRC_PHOTOS = 3;       // User's local photos
+    static final int SRC_PHOTOS = 3;       // User's local wallpapers folder
 
     static final int FX_FULL = 0;
     static final int FX_BALANCED = 1;
@@ -43,10 +43,9 @@ final class Prefs {
     static final int SHELF_WATCH_NEXT = 1;
     static final int SHELF_OFF = 2;
 
-    static final int SAVER_LIVING_ART = 0;   // 4 Cinema GPU Shaders & Celestial Orrery
-    static final int SAVER_WATCH_3D = 1;     // 3D Openworked Tourbillon Watch
-    static final int SAVER_DEPTH_AERIAL = 2; // Depth Wallpaper Aerial
-    static final int SAVER_DRIFT_OLED = 3;   // Pure Black OLED Drift Clock
+    static final int SAVER_SHOWCASE = 0;     // The 5 Curated Interactive Screensavers!
+    static final int SAVER_DEPTH_AERIAL = 1; // Depth Wallpaper Aerial
+    static final int SAVER_DRIFT_OLED = 2;   // Pure Black OLED Drift Clock
 
     private final SharedPreferences sp;
     private History history;
@@ -55,14 +54,14 @@ final class Prefs {
         sp = c.getApplicationContext().getSharedPreferences("home", Context.MODE_PRIVATE);
     }
 
-    int wallSource() { return sp.getInt("wallSourceV8", SRC_CURATED_UHD); }
-    void setWallSource(int i) { sp.edit().putInt("wallSourceV8", i).apply(); }
+    int wallSource() { return sp.getInt("wallSourceV9", SRC_CURATED_UHD); }
+    void setWallSource(int i) { sp.edit().putInt("wallSourceV9", i).apply(); }
 
-    int curatedIndex() { return sp.getInt("curatedIndexV8", 0); }
-    void setCuratedIndex(int i) { sp.edit().putInt("curatedIndexV8", i).apply(); }
+    int curatedIndex() { return sp.getInt("curatedIndexV9", 0); }
+    void setCuratedIndex(int i) { sp.edit().putInt("curatedIndexV9", i).apply(); }
 
-    int shaderIndex() { return sp.getInt("shaderIndex", 0); }
-    void setShaderIndex(int i) { sp.edit().putInt("shaderIndex", i).apply(); }
+    int darkStudioIndex() { return sp.getInt("darkStudioIndex", 0); }
+    void setDarkStudioIndex(int i) { sp.edit().putInt("darkStudioIndex", i).apply(); }
 
     int dailyIndex() { return sp.getInt("dailyIndex", 0); }
     void setDailyIndex(int i) { sp.edit().putInt("dailyIndex", i).apply(); }
@@ -129,17 +128,14 @@ final class Prefs {
     int saverMin() { return sp.getInt("saverMin", 5); }
     void setSaverMin(int m) { sp.edit().putInt("saverMin", m).apply(); }
 
-    int saverStyle() { return sp.getInt("saverStyleV8", SAVER_LIVING_ART); }
-    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV8", s).apply(); }
+    int saverStyle() { return sp.getInt("saverStyleV9", SAVER_SHOWCASE); }
+    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV9", s).apply(); }
 
-    int livingArtMode() { return sp.getInt("livingArtModeV8", LivingArtView.MODE_GARGANTUA_GL); }
-    void setLivingArtMode(int m) { sp.edit().putInt("livingArtModeV8", m).apply(); }
+    int showcaseMode() { return sp.getInt("showcaseModeV9", LivingArtView.MODE_QLOCKTWO); }
+    void setShowcaseMode(int m) { sp.edit().putInt("showcaseModeV9", m).apply(); }
 
-    int livingArtGallery() { return sp.getInt("livingArtGallery", 0); }
-    void setLivingArtGallery(int g) { sp.edit().putInt("livingArtGallery", g).apply(); }
-
-    int watchFinish() { return sp.getInt("watchFinish", 0); }
-    void setWatchFinish(int f) { sp.edit().putInt("watchFinish", f).apply(); }
+    int showcaseFinish() { return sp.getInt("showcaseFinish", 0); }
+    void setShowcaseFinish(int f) { sp.edit().putInt("showcaseFinish", f).apply(); }
 
     boolean showHidden() { return sp.getBoolean("showHidden", false); }
     void setShowHidden(boolean v) { sp.edit().putBoolean("showHidden", v).apply(); }

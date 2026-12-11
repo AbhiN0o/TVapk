@@ -34,7 +34,7 @@ final class GlowView extends View {
 
     GlowView(Context c) {
         super(c);
-        paint.setAlpha(108);
+        paint.setAlpha(68);
         blend = new Spring(55f, 1f, 0.005f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {

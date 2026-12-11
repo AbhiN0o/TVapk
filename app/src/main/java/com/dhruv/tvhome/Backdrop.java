@@ -18,10 +18,7 @@ final class Backdrop {
     Bitmap prevFg;
     Bitmap prevClouds;
 
-    int tintRgb = 0xFFEAF2FF;
-    boolean liveShader = false;
-    int shaderIndex = 0;
-
+    int tintRgb = 0xFFE4ECF8;
     float fade = 1f;
 
     private final ArrayList<View> clients = new ArrayList<>();
@@ -57,11 +54,8 @@ final class Backdrop {
     }
 
     void set(Bitmap newWall, Bitmap newBlur, Bitmap newFg, Bitmap newClouds,
-             int tint, boolean isLiveShader, int sIdx, boolean animate) {
+             int tint, boolean animate) {
         tintRgb = tint;
-        liveShader = isLiveShader;
-        shaderIndex = sIdx;
-
         if (!animate || wall == null) {
             wall = newWall;
             blur = newBlur;

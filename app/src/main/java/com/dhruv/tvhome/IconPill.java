@@ -7,13 +7,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
 
-/**
- * Minimalist Apple TV / visionOS frosted glass top-bar control:
- *  - Circular icon orb (when label is null/empty) -> ultra-clean, zero clutter!
- *  - Capsule icon+label pill (used for Parents' easy-access Wi-Fi & Now Playing)
- *  - Optional tiny status dot (green = Wi-Fi connected, amber = offline)
- *  - Silky spring scale (1.11x) + pure pearl-white frosted highlight on focus!
- */
+/** Minimalist iOS dark-glass top-bar orb / capsule (smoked dark idle -> pearl glass focused). */
 final class IconPill extends View {
 
     private int glyph;
@@ -39,18 +33,18 @@ final class IconPill extends View {
         setClickable(true);
 
         rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(Ui.uf(1.6f));
+        rimPaint.setStrokeWidth(Ui.uf(1.25f));
 
         textPaint.setTypeface(Fonts.semibold());
-        textPaint.setTextSize(Ui.uf(22f));
+        textPaint.setTextSize(Ui.uf(21f));
 
-        maxWidthPx = Ui.u(360);
+        maxWidthPx = Ui.u(340);
 
-        focusSpring = new Spring(480f, 0.72f, 0.002f, new Spring.Listener() {
+        focusSpring = new Spring(440f, 0.82f, 0.002f, new Spring.Listener() {
             @Override
             public void onSpring(float value) {
                 focusVal = value;
-                float s = 1f + 0.11f * value;
+                float s = 1f + 0.09f * value;
                 setScaleX(s);
                 setScaleY(s);
                 setTranslationZ(value > 0.02f ? 4f : 0f);
@@ -81,9 +75,7 @@ final class IconPill extends View {
         requestLayout();
     }
 
-    private boolean hasLabel() {
-        return label != null && !label.isEmpty();
-    }
+    private boolean hasLabel() { return label != null && !label.isEmpty(); }
 
     @Override
     protected void onFocusChanged(boolean gained, int direction, Rect previouslyFocusedRect) {
@@ -93,13 +85,13 @@ final class IconPill extends View {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        int h = Ui.u(56);
+        int h = Ui.u(54);
         int w;
         if (!hasLabel()) {
-            w = h; // Perfect Apple TV circular glass orb!
+            w = h;
         } else {
             float tw = textPaint.measureText(label);
-            int extra = Ui.u(glyph != Glyphs.NONE ? 78 : 44) + (dotColor != 0 ? Ui.u(16) : 0);
+            int extra = Ui.u(glyph != Glyphs.NONE ? 74 : 42) + (dotColor != 0 ? Ui.u(15) : 0);
             w = Math.min(maxWidthPx, Math.round(tw) + extra);
             w = Math.max(h, w);
         }
@@ -113,48 +105,45 @@ final class IconPill extends View {
         float rad = h * 0.5f;
         float t = Ui.clamp01(focusVal);
 
-        // Soft elevation shadow when focused
         if (t > 0.02f) {
-            bgPaint.setColor(((int) (t * 80f) << 24));
+            bgPaint.setColor(((int) (t * 84f) << 24));
             rect.set(Ui.uf(2f), Ui.uf(4f), w - Ui.uf(2f), h + Ui.uf(4f));
             canvas.drawRoundRect(rect, rad, rad, bgPaint);
         }
 
-        // Translucent dark-smoke glass at rest -> luminous pearl white on focus
-        int bgA = (int) (44 + (246 - 44) * t);
-        int bgR = (int) (22 + (248 - 22) * t);
-        int bgG = (int) (28 + (250 - 28) * t);
-        int bgB = (int) (42 + (255 - 42) * t);
+        // Deep smoked obsidian glass at rest -> frosted pearl white on focus
+        int bgA = (int) (132 + (244 - 132) * t);
+        int bgR = (int) (10 + (244 - 10) * t);
+        int bgG = (int) (13 + (247 - 13) * t);
+        int bgB = (int) (20 + (254 - 20) * t);
         bgPaint.setColor((bgA << 24) | (bgR << 16) | (bgG << 8) | bgB);
         rect.set(0f, 0f, w, h);
         canvas.drawRoundRect(rect, rad, rad, bgPaint);
 
-        // Hairline Liquid Glass rim
-        int rimA = (int) (78 + (180 - 78) * t);
+        int rimA = (int) (46 + (175 - 46) * t);
         rimPaint.setColor((rimA << 24) | 0x00FFFFFF);
-        float inset = Ui.uf(0.9f);
+        float inset = Ui.uf(0.75f);
         rect.set(inset, inset, w - inset, h - inset);
         canvas.drawRoundRect(rect, rad, rad, rimPaint);
 
-        // Foreground color: pure crisp white idle -> deep slate ink when focused
-        int fg = t > 0.45f ? 0xFF0E121B : 0xF2FFFFFF;
-        float iconSize = Ui.uf(26f);
+        int fg = t > 0.45f ? 0xFF0A0D14 : 0xE6FFFFFF;
+        float iconSize = Ui.uf(25f);
 
         if (!hasLabel()) {
             Glyphs.draw(canvas, glyph, w * 0.5f, h * 0.5f, iconSize, fg, glyphLevel);
         } else {
-            float x = Ui.uf(22f);
+            float x = Ui.uf(20f);
             if (glyph != Glyphs.NONE) {
                 Glyphs.draw(canvas, glyph, x + iconSize * 0.48f, h * 0.5f, iconSize, fg, glyphLevel);
                 x += iconSize + Ui.uf(10f);
             }
             if (dotColor != 0) {
                 dotPaint.setColor(dotColor);
-                canvas.drawCircle(x + Ui.uf(4f), h * 0.5f, Ui.uf(4.5f), dotPaint);
-                x += Ui.uf(15f);
+                canvas.drawCircle(x + Ui.uf(4f), h * 0.5f, Ui.uf(4.2f), dotPaint);
+                x += Ui.uf(14f);
             }
             textPaint.setColor(fg);
-            float avail = w - x - Ui.uf(18f);
+            float avail = w - x - Ui.uf(16f);
             CharSequence ellip = android.text.TextUtils.ellipsize(
                     label, new android.text.TextPaint(textPaint), Math.max(10f, avail),
                     android.text.TextUtils.TruncateAt.END);

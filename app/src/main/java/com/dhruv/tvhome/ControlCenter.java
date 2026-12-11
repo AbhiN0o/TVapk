@@ -52,7 +52,7 @@ final class ControlCenter extends Overlay {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         drawer = new GlassPanel(c, backdrop, Ui.uf(42f));
-        drawer.setTint(0xA6101524, 0xC0090C16);
+        drawer.setTint(0xC4090C12, 0xDE05070B);
 
         LinearLayout outer = new LinearLayout(c);
         outer.setOrientation(LinearLayout.VERTICAL);

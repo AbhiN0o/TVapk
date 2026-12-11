@@ -6,7 +6,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** System screensaver ("Daydream") running the 4 dynamic 3D Living Installations & Depth Aerial. */
+/** System screensaver ("Daydream") running the 5 curated zero-lag screensavers. */
 public class ClockDream extends DreamService {
 
     private SaverScene scene;
@@ -22,7 +22,7 @@ public class ClockDream extends DreamService {
         Fonts.init(this);
         final Prefs prefs = new Prefs(this);
         final int style = prefs.saverStyle();
-        scene = new SaverScene(this, style, prefs.livingArtMode(), prefs.livingArtGallery(), prefs.watchFinish());
+        scene = new SaverScene(this, style, prefs.showcaseMode(), prefs.showcaseFinish());
         setContentView(scene);
         if (style == Prefs.SAVER_DEPTH_AERIAL) {
             worker = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());
@@ -36,10 +36,7 @@ public class ClockDream extends DreamService {
                         final SaverScene s = scene;
                         if (s != null) {
                             s.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    s.setLayers(r.wall, r.fg, r.clouds);
-                                }
+                                @Override public void run() { s.setLayers(r.wall, r.fg, r.clouds); }
                             });
                         }
                     } catch (Throwable ignored) {

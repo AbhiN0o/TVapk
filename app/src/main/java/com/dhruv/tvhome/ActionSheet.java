@@ -37,7 +37,7 @@ final class ActionSheet extends Overlay {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         card = new GlassPanel(c, backdrop, Ui.uf(36f));
-        card.setTint(0xA4101524, 0xBC090C16);
+        card.setTint(0xC2090C12, 0xDC05070B);
 
         LinearLayout outer = new LinearLayout(c);
         outer.setOrientation(LinearLayout.VERTICAL);

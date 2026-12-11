@@ -13,9 +13,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /**
- * Smoked Obsidian Liquid Glass panel (Apple TV / Bang & Olufsen dark-glass restraint).
- * Samples pre-blurred wallpaper, lays a rich dark smoked tint on top, and finishes
- * with a whisper-thin 1.2px specular top catchlight rim.
+ * True iOS Dark Liquid Glass surface (zero live blur overhead):
+ * Pre-blurred wallpaper + deep smoked obsidian translucent glass + subtle top specular
+ * sheen + razor-thin 1.25px inner catchlight rim.
  */
 final class GlassPanel extends FrameLayout {
 
@@ -30,8 +30,8 @@ final class GlassPanel extends FrameLayout {
     private final Matrix matrix = new Matrix();
     private final int[] loc = new int[2];
 
-    private int tintTop = 0x480A0D16;
-    private int tintBottom = 0x6606080E;
+    private int tintTop = 0x5C080B12;
+    private int tintBottom = 0x7A04060A;
     private boolean rim = true;
 
     private Bitmap shaderBmpA;
@@ -76,10 +76,10 @@ final class GlassPanel extends FrameLayout {
         if (w <= 0 || h <= 0) return;
         tintPaint.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{tintTop, tintBottom}, null, Shader.TileMode.CLAMP));
-        sheenPaint.setShader(new LinearGradient(0, 0, 0, Math.max(1f, h * 0.20f),
-                new int[]{0x14FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-        rimPaint.setShader(new LinearGradient(0, 0, w * 0.2f, h,
-                new int[]{0x56FFFFFF, 0x14FFFFFF, 0x20FFFFFF}, new float[]{0f, 0.45f, 1f},
+        sheenPaint.setShader(new LinearGradient(0, 0, 0, Math.max(1f, h * 0.22f),
+                new int[]{0x16FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        rimPaint.setShader(new LinearGradient(0, 0, w * 0.18f, h,
+                new int[]{0x52FFFFFF, 0x14FFFFFF, 0x1EFFFFFF}, new float[]{0f, 0.45f, 1f},
                 Shader.TileMode.CLAMP));
     }
 
