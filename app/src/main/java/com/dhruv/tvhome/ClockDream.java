@@ -1,20 +1,12 @@
 package com.dhruv.tvhome;
 
-import android.graphics.Bitmap;
 import android.service.dreams.DreamService;
 
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * The system screensaver ("Daydream") version of the clock. Android starts it
- * when the TV has been idle; costs nothing while it isn't running.
- *
- * Choose it with:
- *   settings put secure screensaver_components com.dhruv.home/com.dhruv.tvhome.ClockDream
- *   settings put secure screensaver_enabled 1
- */
+/** System screensaver ("Daydream") using the 3-layer Depth Aerial / Drift OLED scene. */
 public class ClockDream extends DreamService {
 
     private SaverScene scene;
@@ -28,22 +20,24 @@ public class ClockDream extends DreamService {
         setScreenBright(false);
         Ui.init(this);
         final Prefs prefs = new Prefs(this);
-        scene = new SaverScene(this, prefs.saverStyle());
+        final int style = prefs.saverStyle();
+        scene = new SaverScene(this, style);
         setContentView(scene);
-        if (prefs.saverStyle() == 1) {
+        if (style != Prefs.SAVER_DRIFT_OLED) {
             worker = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());
             worker.execute(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        final Bitmap b = Wallpapers.renderCurrent(ClockDream.this, prefs,
-                                Config.LATITUDE, Config.LONGITUDE, Wallpapers.WALL_W, Wallpapers.WALL_H);
+                        final Wallpapers.Rendered r = Wallpapers.renderCurrent(
+                                ClockDream.this, prefs, Config.latFor(prefs), Config.lonFor(prefs),
+                                Wallpapers.WALL_W, Wallpapers.WALL_H, -1);
                         final SaverScene s = scene;
                         if (s != null) {
                             s.post(new Runnable() {
                                 @Override
                                 public void run() {
-                                    s.setWallpaper(b);
+                                    s.setLayers(r.wall, r.fg, r.clouds);
                                 }
                             });
                         }

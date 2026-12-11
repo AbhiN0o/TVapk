@@ -13,14 +13,8 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /**
- * Frosted-glass panel WITHOUT any live blur.
- *
- * The wallpaper was blurred once (tiny 240x135 copy, see Wallpapers). Here we
- * just paint the part of that blurred picture that sits behind the panel, using
- * a BitmapShader (one cheap textured rounded rect), then add a white tint and a
- * soft rim light. Cost per frame is the same as drawing a rounded rectangle.
- *
- * Limit: it frosts the WALLPAPER, not whatever moves behind it.
+ * tvOS 26 Liquid Glass panel without live blur overhead.
+ * Used as a sibling behind Dock so dock scrolling never invalidates glass!
  */
 final class GlassPanel extends FrameLayout {
 
@@ -28,14 +22,15 @@ final class GlassPanel extends FrameLayout {
     private final float radius;
     private final Paint blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final RectF rimRect = new RectF();
     private final Matrix matrix = new Matrix();
     private final int[] loc = new int[2];
 
-    private int tintTop = 0x34FFFFFF;
-    private int tintBottom = 0x18FFFFFF;
+    private int tintTop = 0x36FFFFFF;
+    private int tintBottom = 0x16FFFFFF;
     private boolean rim = true;
 
     private Bitmap shaderBmpA;
@@ -49,26 +44,25 @@ final class GlassPanel extends FrameLayout {
         this.radius = radiusPx;
         setWillNotDraw(false);
         rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(Ui.uf(2f));
+        rimPaint.setStrokeWidth(Ui.uf(2.2f));
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        backdrop.attach(this); // repaint when the wallpaper (cross-)fades
+        backdrop.attach(this);
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        backdrop.detach(this); // menus come and go: never keep dead views alive
+        backdrop.detach(this);
         super.onDetachedFromWindow();
     }
 
-    /** Colours of the overlay on top of the frosted picture (ARGB, top and bottom). */
     void setTint(int top, int bottom) {
         tintTop = top;
         tintBottom = bottom;
-        rebuildTint(getHeight());
+        rebuildShaders(getWidth(), getHeight());
         invalidate();
     }
 
@@ -77,19 +71,21 @@ final class GlassPanel extends FrameLayout {
         invalidate();
     }
 
-    private void rebuildTint(int h) {
-        if (h <= 0) return;
+    private void rebuildShaders(int w, int h) {
+        if (w <= 0 || h <= 0) return;
         tintPaint.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{tintTop, tintBottom}, null, Shader.TileMode.CLAMP));
+        sheenPaint.setShader(new LinearGradient(0, 0, 0, Math.max(1f, h * 0.30f),
+                new int[]{0x24FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        rimPaint.setShader(new LinearGradient(0, 0, w * 0.4f, h,
+                new int[]{0x96FFFFFF, 0x20FFFFFF, 0x48FFFFFF}, new float[]{0f, 0.52f, 1f},
+                Shader.TileMode.CLAMP));
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        rebuildTint(h);
-        rimPaint.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x70FFFFFF, 0x16FFFFFF, 0x30FFFFFF}, new float[]{0f, 0.5f, 1f},
-                Shader.TileMode.CLAMP));
+        rebuildShaders(w, h);
     }
 
     @Override
@@ -97,7 +93,7 @@ final class GlassPanel extends FrameLayout {
         float w = getWidth();
         float h = getHeight();
         rect.set(0, 0, w, h);
-        float inset = Ui.uf(1f);
+        float inset = Ui.uf(1.1f);
         rimRect.set(inset, inset, w - inset, h - inset);
 
         getLocationInWindow(loc);
@@ -112,13 +108,15 @@ final class GlassPanel extends FrameLayout {
                     fading ? (int) (Ui.clamp01(backdrop.fade) * 255f) : 255, sw, sh);
         }
         canvas.drawRoundRect(rect, radius, radius, tintPaint);
-        if (rim) canvas.drawRoundRect(rimRect, radius, radius, rimPaint);
+        if (rim) {
+            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
+            canvas.drawRoundRect(rimRect, radius, radius, rimPaint);
+        }
     }
 
     private void drawBlur(Canvas canvas, Bitmap bmp, int alpha, float screenW, float screenH) {
+        if (screenW <= 0 || screenH <= 0) return;
         BitmapShader shader = shaderFor(bmp);
-        // Map the tiny blurred picture onto the whole screen, then shift it so the
-        // part behind this panel lines up with the panel.
         matrix.setScale(screenW / bmp.getWidth(), screenH / bmp.getHeight());
         matrix.postTranslate(-loc[0], -loc[1]);
         shader.setLocalMatrix(matrix);
@@ -131,8 +129,6 @@ final class GlassPanel extends FrameLayout {
         if (bmp == shaderBmpA) return shaderA;
         if (bmp == shaderBmpB) return shaderB;
         BitmapShader s = new BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-        // Two slots (old + new picture). Only replace a slot whose bitmap is no
-        // longer shown, so a cross-fade never loses the shader it is still using.
         boolean aStale = shaderBmpA != backdrop.blur && shaderBmpA != backdrop.prevBlur;
         if (aStale) {
             shaderBmpA = bmp;
@@ -144,7 +140,6 @@ final class GlassPanel extends FrameLayout {
         return s;
     }
 
-    /** Called when the backdrop drops its bitmaps (memory trim). */
     void releaseShaders() {
         shaderBmpA = null;
         shaderA = null;

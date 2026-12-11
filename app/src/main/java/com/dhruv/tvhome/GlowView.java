@@ -4,21 +4,15 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.view.View;
 
-/**
- * Ambient glow: a big soft light that rises from behind the dock and takes the
- * colour of the focused app, blending smoothly as you move.
- *
- * Cost: ONE stretched 128x72 bitmap drawn with a colour filter. Only repaints
- * while the colour is changing.
- */
+/** Ambient glow behind the dock with cached color filter (zero allocations in onDraw). */
 final class GlowView extends View {
 
     private static Bitmap mask;
@@ -30,25 +24,31 @@ final class GlowView extends View {
     private int from = 0xFF5B4BFF;
     private int to = 0xFF5B4BFF;
     private int current = 0xFF5B4BFF;
+    private int filterColor = -1;
 
     GlowView(Context c) {
         super(c);
-        blend = new Spring(60f, 1f, 0.004f, new Spring.Listener() {
+        paint.setAlpha(115);
+        blend = new Spring(55f, 1f, 0.005f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {
-                current = mix(from, to, Ui.clamp01(v));
-                invalidate();
+                int next = mix(from, to, Ui.clamp01(v));
+                if (next != current) {
+                    current = next;
+                    invalidate();
+                }
             }
         });
         blend.set(1f);
     }
 
     void setOn(boolean on) {
+        if (this.on == on) return;
         this.on = on;
+        setVisibility(on ? VISIBLE : GONE);
         invalidate();
     }
 
-    /** Fade the glow to a new colour. */
     void setColor(int color) {
         if (color == to) return;
         from = current;
@@ -61,16 +61,16 @@ final class GlowView extends View {
     protected void onDraw(Canvas canvas) {
         if (!on) return;
         if (mask == null) mask = buildMask();
+        if (filterColor != current) {
+            filterColor = current;
+            paint.setColorFilter(new PorterDuffColorFilter(current, PorterDuff.Mode.SRC_IN));
+        }
         int w = getWidth();
         int h = getHeight();
-        // Ellipse centred a little above the bottom edge, rising behind the dock.
-        dst.set(-w / 5, Math.round(h * 0.30f), w + w / 5, Math.round(h * 1.30f));
-        paint.setColorFilter(new PorterDuffColorFilter(current, PorterDuff.Mode.SRC_IN));
-        paint.setAlpha(120);
+        dst.set(-w / 5, Math.round(h * 0.32f), w + w / 5, Math.round(h * 1.32f));
         canvas.drawBitmap(mask, null, dst, paint);
     }
 
-    /** Releases the shared mask (memory trim). */
     static void releaseShared() {
         mask = null;
     }

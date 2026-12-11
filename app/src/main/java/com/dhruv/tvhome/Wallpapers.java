@@ -15,19 +15,27 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Comparator;
 
-/**
- * Built-in wallpapers, drawn in code (no image files, no network).
- *
- * Every wallpaper is baked ONCE at 960x540 with its darkening scrim and vignette
- * already painted in, so at runtime it is a single texture. The frosted-glass
- * blur is a ~240x135 copy blurred once on the CPU.
- */
+/** Unified wallpaper generator for Depth Scenes, Classic Themes, Daylight Sky, and My Photos. */
 final class Wallpapers {
 
     static final int WALL_W = 960;
     static final int WALL_H = 540;
     static final int BLUR_W = 240;
     static final int BLUR_H = 135;
+
+    static final class Rendered {
+        final Bitmap wall;
+        final Bitmap blur;
+        final Bitmap fg;
+        final Bitmap clouds;
+
+        Rendered(Bitmap wall, Bitmap blur, Bitmap fg, Bitmap clouds) {
+            this.wall = wall;
+            this.blur = blur;
+            this.fg = fg;
+            this.clouds = clouds;
+        }
+    }
 
     private Wallpapers() {
     }
@@ -81,11 +89,6 @@ final class Wallpapers {
                     new Blob(0.20f, 0.70f, 0.50f, 0x8A7F72, 0.15f)),
     };
 
-    static String nameOf(int index) {
-        return THEMES[Math.floorMod(index, THEMES.length)].name;
-    }
-
-    /** Draws theme #index at w x h. Call on a background thread. */
     static Bitmap generate(int index, int w, int h) {
         Theme t = THEMES[Math.floorMod(index, THEMES.length)];
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -111,10 +114,6 @@ final class Wallpapers {
         return bmp;
     }
 
-    /**
-     * Shared finishing touches for every wallpaper source: darken the top (clock
-     * legibility) and the bottom (dock area), soft vignette, optional dither noise.
-     */
     static void finish(Bitmap bmp, int seed, boolean dither) {
         int w = bmp.getWidth();
         int h = bmp.getHeight();
@@ -122,8 +121,8 @@ final class Wallpapers {
         Paint p = new Paint();
         p.setDither(true);
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x66000000, 0x00000000, 0x00000000, 0x59000000},
-                new float[]{0f, 0.42f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x55000000, 0x00000000, 0x00000000, 0x62000000},
+                new float[]{0f, 0.38f, 0.62f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.72f,
                 new int[]{0x00000000, 0x00000000, 0x4D000000}, new float[]{0f, 0.6f, 1f},
@@ -132,8 +131,7 @@ final class Wallpapers {
         if (dither) dither(bmp, seed);
     }
 
-    /** +/-2 levels of noise so dark gradients don't show visible banding steps. */
-    private static void dither(Bitmap bmp, int seed) {
+    static void dither(Bitmap bmp, int seed) {
         int w = bmp.getWidth();
         int h = bmp.getHeight();
         int[] px = new int[w * h];
@@ -156,10 +154,8 @@ final class Wallpapers {
         bmp.setPixels(px, 0, w, 0, 0, w, h);
     }
 
-    /** Tiny, strongly blurred copy used by the frosted panels. Background thread. */
     static Bitmap blur(Bitmap src) {
         Bitmap cur = src;
-        // Halve repeatedly (cheap and avoids aliasing), then land exactly on BLUR_W x BLUR_H.
         while (cur.getWidth() / 2 >= BLUR_W && cur.getHeight() / 2 >= BLUR_H) {
             cur = Bitmap.createScaledBitmap(cur, cur.getWidth() / 2, cur.getHeight() / 2, true);
         }
@@ -174,9 +170,6 @@ final class Wallpapers {
         return out;
     }
 
-    // ------------------------------------------------------------------ photos
-
-    /** Folder you can adb-push pictures into. No storage permission needed (app-specific folder). */
     static File photosDir(Context c) {
         File d = c.getExternalFilesDir("wallpapers");
         if (d != null && !d.exists()) {
@@ -206,7 +199,6 @@ final class Wallpapers {
         return f;
     }
 
-    /** Decode a picture (down-sampled), centre-crop to w x h, add scrim + vignette. Null on failure. */
     static Bitmap fromPhoto(File file, int w, int h) {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -237,25 +229,34 @@ final class Wallpapers {
         }
     }
 
-    // ------------------------------------------------------------------ the one entry point
-
-    /**
-     * Renders whatever the current settings ask for. Background thread only.
-     * Falls back to a built-in theme if the photo folder is empty or a file is unreadable.
-     */
-    static Bitmap renderCurrent(Context c, Prefs prefs, double lat, double lon, int w, int h) {
+    static Rendered renderCurrent(Context c, Prefs prefs, double lat, double lon,
+                                  int w, int h, int weatherCloudPct) {
         int src = prefs.wallSource();
+        boolean depthMask = prefs.depthMask();
+
+        if (src == Prefs.SRC_DEPTH) {
+            DepthScenes.Bundle b = DepthScenes.generate(
+                    prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
+            return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds);
+        }
         if (src == Prefs.SRC_DAYLIGHT) {
-            return Daylight.generate(w, h, Calendar.getInstance(), lat, lon);
+            Bitmap bg = Daylight.generate(w, h, Calendar.getInstance(), lat, lon);
+            Bitmap clouds = depthMask ? DepthScenes.generatePhotoClouds(w, h) : null;
+            return new Rendered(bg, blur(bg), null, clouds);
         }
         if (src == Prefs.SRC_PHOTOS) {
             File[] files = photoFiles(c);
             if (files.length > 0) {
                 int i = Math.floorMod(prefs.photoIndex(), files.length);
-                Bitmap b = fromPhoto(files[i], w, h);
-                if (b != null) return b;
+                Bitmap bg = fromPhoto(files[i], w, h);
+                if (bg != null) {
+                    Bitmap clouds = depthMask ? DepthScenes.generatePhotoClouds(w, h) : null;
+                    return new Rendered(bg, blur(bg), null, clouds);
+                }
             }
         }
-        return generate(prefs.theme(), w, h);
+        Bitmap bg = generate(prefs.theme(), w, h);
+        Bitmap clouds = depthMask ? DepthScenes.generatePhotoClouds(w, h) : null;
+        return new Rendered(bg, blur(bg), null, clouds);
     }
 }

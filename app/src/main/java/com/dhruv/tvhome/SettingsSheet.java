@@ -10,14 +10,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
 
-/**
- * Launcher settings. Each row is either a value (Left/Right or OK changes it, live)
- * or an action (OK runs it).
- */
+/** Scrollable Liquid Glass settings sheet with section headers. */
 final class SettingsSheet extends Overlay {
 
     interface OnChange {
@@ -26,7 +24,8 @@ final class SettingsSheet extends Overlay {
 
     static final class Setting {
         final String title;
-        final String[] options; // null for an action row
+        final String[] options;
+        final boolean header;
         int index;
         final OnChange onChange;
 
@@ -35,6 +34,19 @@ final class SettingsSheet extends Overlay {
             this.options = options;
             this.index = index;
             this.onChange = onChange;
+            this.header = false;
+        }
+
+        private Setting(String headerTitle) {
+            this.title = headerTitle;
+            this.options = null;
+            this.index = 0;
+            this.onChange = null;
+            this.header = true;
+        }
+
+        static Setting section(String title) {
+            return new Setting(title);
         }
 
         static Setting action(String title, final Runnable r) {
@@ -57,26 +69,49 @@ final class SettingsSheet extends Overlay {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         card = new GlassPanel(c, backdrop, Ui.uf(40f));
-        card.setTint(0x90141A2E, 0xA00E1220);
+        card.setTint(0x94141A2E, 0xA80C101E);
 
-        LinearLayout col = new LinearLayout(c);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(Ui.u(32), Ui.u(28), Ui.u(32), Ui.u(24));
+        LinearLayout outer = new LinearLayout(c);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(Ui.u(32), Ui.u(28), Ui.u(32), Ui.u(24));
 
         TextView t = new TextView(c);
         t.setText(title);
         t.setTextColor(0xFFFFFFFF);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(42f));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(40f));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setPadding(Ui.u(28), 0, Ui.u(28), Ui.u(14));
-        col.addView(t);
+        outer.addView(t);
+
+        ScrollView sv = new ScrollView(c);
+        sv.setVerticalScrollBarEnabled(true);
+        sv.setSmoothScrollingEnabled(true);
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
 
         for (Setting s : settings) {
-            col.addView(new Row(c, s), new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(68)));
+            if (s.header) {
+                TextView h = new TextView(c);
+                h.setText(s.title.toUpperCase());
+                h.setTextColor(0x99A8C5FF);
+                h.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(20f));
+                h.setLetterSpacing(0.12f);
+                h.setPadding(Ui.u(28), Ui.u(18), Ui.u(28), Ui.u(6));
+                col.addView(h);
+            } else {
+                col.addView(new Row(c, s), new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(64)));
+            }
         }
-        card.addView(col, new FrameLayout.LayoutParams(
+        sv.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        addView(card, new LayoutParams(Ui.u(1040), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        outer.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(760)));
+
+        card.addView(outer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(card, new LayoutParams(Ui.u(1120), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
     }
 
     @Override
@@ -84,12 +119,11 @@ final class SettingsSheet extends Overlay {
         return card;
     }
 
-    /** Title on the left, "< value >" on the right. */
     private static final class Row extends FrameLayout {
         private final Setting setting;
         private final TextView title;
         private final TextView value;
-        private final GradientDrawable lit = Ui.round(0xF2FFFFFF, Ui.uf(22f));
+        private final GradientDrawable lit = Ui.round(0xF5FFFFFF, Ui.uf(20f));
 
         Row(Context c, Setting s) {
             super(c);
@@ -100,7 +134,7 @@ final class SettingsSheet extends Overlay {
             title = new TextView(c);
             title.setText(s.title);
             title.setTextColor(0xFFFFFFFF);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(30f));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(28f));
             title.setSingleLine(true);
             LayoutParams tl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
@@ -110,7 +144,7 @@ final class SettingsSheet extends Overlay {
 
             value = new TextView(c);
             value.setTextColor(0xCCFFFFFF);
-            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(30f));
+            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(28f));
             value.setSingleLine(true);
             value.setGravity(Gravity.CENTER_VERTICAL);
             LayoutParams vl = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -146,15 +180,15 @@ final class SettingsSheet extends Overlay {
                 setting.index = ((setting.index + dir) % n + n) % n;
                 refresh(isFocused());
             }
-            setting.onChange.onChange(setting.index);
+            if (setting.onChange != null) setting.onChange.onChange(setting.index);
         }
 
         private void refresh(boolean focused) {
             if (setting.options == null) {
-                value.setText("");
+                value.setText(focused ? "›" : "");
             } else {
                 String v = setting.options[setting.index];
-                value.setText(focused ? "<  " + v + "  >" : v);
+                value.setText(focused ? "‹  " + v + "  ›" : v);
             }
         }
 

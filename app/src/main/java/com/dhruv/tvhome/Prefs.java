@@ -5,16 +5,39 @@ import android.content.SharedPreferences;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Everything the launcher remembers (SharedPreferences). Small and local. */
 final class Prefs {
 
-    static final int SRC_THEMES = 0;
-    static final int SRC_DAYLIGHT = 1;
-    static final int SRC_PHOTOS = 2;
+    static final int SRC_DEPTH = 0;     // 8 layered depth scenes (clock behind clouds/peaks)
+    static final int SRC_THEMES = 1;    // Classic gradient themes
+    static final int SRC_DAYLIGHT = 2;  // Minimal live sky gradient
+    static final int SRC_PHOTOS = 3;    // User photos from wallpapers folder
+
+    static final int FX_FULL = 0;       // 3D tilt, sheen, drifting clouds, 3-plane parallax
+    static final int FX_BALANCED = 1;   // Smooth 60fps: depth layers + glass + glow, no 3D rotation
+    static final int FX_LITE = 2;       // Minimal GPU cost
+
+    static final int CLOCK_GLASS_BOLD = 0;
+    static final int CLOCK_ULTRA_THIN = 1;
+    static final int CLOCK_EDITORIAL = 2;
+    static final int CLOCK_CRISP = 3;
+
+    static final int LAYOUT_CENTER_DEPTH = 0;
+    static final int LAYOUT_TOP_LEFT = 1;
+
+    static final int SHELF_AUTO = 0;    // Watch Next (if available), else Recent/Suggested
+    static final int SHELF_RECENT = 1;  // Always Recent/Suggested
+    static final int SHELF_OFF = 2;     // Clean wallpaper showcase
+
+    static final int SAVER_DEPTH_AERIAL = 0;
+    static final int SAVER_DRIFT_OLED = 1;
+    static final int SAVER_AMBIENT_PAN = 2;
 
     private final SharedPreferences sp;
     private History history;
@@ -23,23 +46,45 @@ final class Prefs {
         sp = c.getApplicationContext().getSharedPreferences("home", Context.MODE_PRIVATE);
     }
 
-    // ---- look ----
+    // ---- wallpaper & depth ----
+    int wallSource() { return sp.getInt("wallSourceV3", SRC_DEPTH); }
+    void setWallSource(int i) { sp.edit().putInt("wallSourceV3", i).apply(); }
+
+    int depthScene() { return sp.getInt("depthScene", 0); }
+    void setDepthScene(int i) { sp.edit().putInt("depthScene", i).apply(); }
+
     int theme() { return sp.getInt("theme", 0); }
     void setTheme(int i) { sp.edit().putInt("theme", i).apply(); }
-
-    /** 0 themes, 1 daylight sky, 2 your photos. */
-    int wallSource() { return sp.getInt("wallSource", SRC_THEMES); }
-    void setWallSource(int i) { sp.edit().putInt("wallSource", i).apply(); }
 
     int photoIndex() { return sp.getInt("photoIndex", 0); }
     void setPhotoIndex(int i) { sp.edit().putInt("photoIndex", i).apply(); }
 
-    /** Minutes between wallpaper changes, 0 = never. */
+    boolean depthMask() { return sp.getBoolean("depthMask", true); }
+    void setDepthMask(boolean v) { sp.edit().putBoolean("depthMask", v).apply(); }
+
+    boolean cloudDrift() { return sp.getBoolean("cloudDrift", true); }
+    void setCloudDrift(boolean v) { sp.edit().putBoolean("cloudDrift", v).apply(); }
+
+    boolean parallax() { return sp.getBoolean("parallax", true); }
+    void setParallax(boolean v) { sp.edit().putBoolean("parallax", v).apply(); }
+
+    int clockStyle() { return sp.getInt("clockStyle", CLOCK_GLASS_BOLD); }
+    void setClockStyle(int i) { sp.edit().putInt("clockStyle", i).apply(); }
+
+    int clockLayout() { return sp.getInt("clockLayout", LAYOUT_CENTER_DEPTH); }
+    void setClockLayout(int i) { sp.edit().putInt("clockLayout", i).apply(); }
+
     int rotateMin() { return sp.getInt("rotateMin", 0); }
     void setRotateMin(int m) { sp.edit().putInt("rotateMin", m).apply(); }
 
-    boolean lite() { return sp.getBoolean("lite", false); }
-    void setLite(boolean v) { sp.edit().putBoolean("lite", v).apply(); }
+    // ---- performance & look ----
+    int effectsTier() {
+        if (sp.contains("effectsTier")) return sp.getInt("effectsTier", FX_BALANCED);
+        return sp.getBoolean("lite", false) ? FX_LITE : FX_BALANCED;
+    }
+    void setEffectsTier(int t) {
+        sp.edit().putInt("effectsTier", t).putBoolean("lite", t == FX_LITE).apply();
+    }
 
     boolean glow() { return sp.getBoolean("glow", true); }
     void setGlow(boolean v) { sp.edit().putBoolean("glow", v).apply(); }
@@ -47,18 +92,57 @@ final class Prefs {
     boolean sounds() { return sp.getBoolean("sounds", true); }
     void setSounds(boolean v) { sp.edit().putBoolean("sounds", v).apply(); }
 
+    // ---- power features ----
+    boolean weatherOn() { return sp.getBoolean("weatherOn", true); }
+    void setWeatherOn(boolean v) { sp.edit().putBoolean("weatherOn", v).apply(); }
+
+    int cityIndex() { return sp.getInt("cityIndex", 0); }
+    void setCityIndex(int i) { sp.edit().putInt("cityIndex", i).apply(); }
+
+    int topShelfMode() { return sp.getInt("topShelfMode", SHELF_AUTO); }
+    void setTopShelfMode(int m) { sp.edit().putInt("topShelfMode", m).apply(); }
+
+    boolean volumeOverlay() { return sp.getBoolean("volumeOverlay", true); }
+    void setVolumeOverlay(boolean v) { sp.edit().putBoolean("volumeOverlay", v).apply(); }
+
+    int dimmerLevel() { return sp.getInt("dimmerLevel", 0); }
+    void setDimmerLevel(int lvl) { sp.edit().putInt("dimmerLevel", lvl).apply(); }
+
+    String bootApp() { return sp.getString("bootApp", ""); }
+    void setBootApp(String pkg) { sp.edit().putString("bootApp", pkg == null ? "" : pkg).apply(); }
+
     // ---- screensaver ----
-    /** Minutes of no key presses on Home before the clock screensaver, 0 = off. */
     int saverMin() { return sp.getInt("saverMin", 10); }
     void setSaverMin(int m) { sp.edit().putInt("saverMin", m).apply(); }
 
-    /** 0 = drifting clock on black, 1 = ambient (slow-moving wallpaper + clock). */
-    int saverStyle() { return sp.getInt("saverStyle", 0); }
-    void setSaverStyle(int s) { sp.edit().putInt("saverStyle", s).apply(); }
+    int saverStyle() { return sp.getInt("saverStyleV3", SAVER_DEPTH_AERIAL); }
+    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV3", s).apply(); }
 
-    // ---- apps ----
+    // ---- apps & custom names ----
     boolean showHidden() { return sp.getBoolean("showHidden", false); }
     void setShowHidden(boolean v) { sp.edit().putBoolean("showHidden", v).apply(); }
+
+    String customLabel(String pkg) {
+        return sp.getString("lbl_" + pkg, null);
+    }
+
+    void setCustomLabel(String pkg, String label) {
+        if (label == null || label.trim().isEmpty()) {
+            sp.edit().remove("lbl_" + pkg).apply();
+        } else {
+            sp.edit().putString("lbl_" + pkg, label.trim()).apply();
+        }
+    }
+
+    Map<String, String> allCustomLabels() {
+        HashMap<String, String> out = new HashMap<>();
+        for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            if (e.getKey().startsWith("lbl_") && e.getValue() instanceof String) {
+                out.put(e.getKey().substring(4), (String) e.getValue());
+            }
+        }
+        return out;
+    }
 
     ArrayList<String> dockOrder(String[] defaults) {
         String s = sp.getString("dock", null);
@@ -82,11 +166,10 @@ final class Prefs {
     }
 
     void resetDock() {
-        sp.edit().remove("dock").remove("hidden").apply();
+        sp.edit().remove("dock").remove("hidden").remove("bootApp").apply();
     }
 
     Set<String> hidden() {
-        // getStringSet's result must never be modified, so always copy.
         return new HashSet<>(sp.getStringSet("hidden", new HashSet<String>()));
     }
 

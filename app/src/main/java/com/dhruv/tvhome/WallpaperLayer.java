@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.view.View;
 
-/** Full-screen wallpaper. Two texture draws at most (old + fading-in new). */
+/** Layer 0: Full-screen sky/backdrop wallpaper with overscan for 3-plane parallax. */
 final class WallpaperLayer extends View {
 
     private static final int FALLBACK = 0xFF0A0F24;
@@ -38,7 +38,8 @@ final class WallpaperLayer extends View {
             canvas.drawColor(FALLBACK);
             return;
         }
-        dst.set(0, 0, getWidth(), getHeight());
+        int pad = Ui.u(36);
+        dst.set(-pad, -pad / 2, getWidth() + pad, getHeight() + pad / 2);
         boolean fading = backdrop.prevWall != null;
         if (fading) {
             paint.setAlpha(255);

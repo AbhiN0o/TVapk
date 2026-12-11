@@ -3,8 +3,11 @@ package com.dhruv.tvhome;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,26 +19,27 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * The clock screensaver. Shared by the system screensaver slot (ClockDream) and
- * the in-launcher idle trigger.
- *
- * Style 0 "Drift": a huge thin clock on black that glides to a new spot every
- * minute, so no pixel is lit for long (burn-in safe). Redraws once a minute.
- * Style 1 "Ambient": your wallpaper, dimmed, panning and zooming very slowly
- * (one texture, ~20 fps) with the same drifting clock on top.
+ * 3-mode screensaver shared by in-launcher idle and Android Daydream (ClockDream):
+ *   0 = Depth Aerial (sky + giant translucent glass clock + foreground peaks + drifting clouds)
+ *   1 = Drift OLED   (pure black burn-in-safe wandering thin clock)
+ *   2 = Ambient Pan  (slow Ken Burns dimmed wallpaper + drifting clock)
  */
 final class SaverScene extends View {
 
     private final int style;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Paint timePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Paint datePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Matrix matrix = new Matrix();
+    private final Rect dst = new Rect();
     private final Spring driftX;
     private final Spring driftY;
 
     private Bitmap wallpaper;
+    private Bitmap fg;
+    private Bitmap clouds;
     private String timeText = "";
     private String dateText = "";
     private boolean running;
@@ -45,28 +49,41 @@ final class SaverScene extends View {
         super(c);
         this.style = style;
         setBackgroundColor(0xFF000000);
-        timePaint.setColor(0xFFFFFFFF);
-        timePaint.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
-        timePaint.setTextSize(Ui.uf(300f));
-        timePaint.setAlpha(235);
+        if (style == Prefs.SAVER_DEPTH_AERIAL) {
+            Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
+            timePaint.setTypeface(bold);
+            timePaint.setTextSize(Ui.uf(320f));
+            timePaint.setColor(0xD8FFFFFF);
+            rimPaint.setTypeface(bold);
+            rimPaint.setTextSize(Ui.uf(320f));
+            rimPaint.setStyle(Paint.Style.STROKE);
+            rimPaint.setStrokeWidth(Ui.uf(2.5f));
+            rimPaint.setColor(0x55FFFFFF);
+        } else {
+            timePaint.setColor(0xFFFFFFFF);
+            timePaint.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+            timePaint.setTextSize(Ui.uf(300f));
+            timePaint.setAlpha(235);
+        }
         datePaint.setColor(0xFFFFFFFF);
         datePaint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        datePaint.setTextSize(Ui.uf(44f));
-        datePaint.setAlpha(190);
+        datePaint.setTextSize(Ui.uf(42f));
+        datePaint.setAlpha(200);
         Spring.Listener inval = new Spring.Listener() {
             @Override
             public void onSpring(float value) {
                 invalidate();
             }
         };
-        driftX = new Spring(6f, 1f, 0.3f, inval);   // very soft: ~2.5 s glide
+        driftX = new Spring(6f, 1f, 0.3f, inval);
         driftY = new Spring(6f, 1f, 0.3f, inval);
         refreshText();
     }
 
-    /** Wallpaper for the Ambient style (may arrive a moment after start). */
-    void setWallpaper(Bitmap b) {
-        wallpaper = b;
+    void setLayers(Bitmap wall, Bitmap fg, Bitmap clouds) {
+        this.wallpaper = wall;
+        this.fg = fg;
+        this.clouds = clouds;
         invalidate();
     }
 
@@ -77,7 +94,9 @@ final class SaverScene extends View {
         refreshText();
         moveDrift(false);
         scheduleMinute();
-        if (style == 1) handler.postDelayed(frame, 50);
+        if (style == Prefs.SAVER_DEPTH_AERIAL || style == Prefs.SAVER_AMBIENT_PAN) {
+            handler.postDelayed(frame, 66); // smooth gentle ~15fps aerial motion
+        }
     }
 
     void stop() {
@@ -101,7 +120,7 @@ final class SaverScene extends View {
         public void run() {
             if (!running) return;
             invalidate();
-            handler.postDelayed(this, 50);
+            handler.postDelayed(this, 66);
         }
     };
 
@@ -117,11 +136,10 @@ final class SaverScene extends View {
         dateText = new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now);
     }
 
-    /** Pick a new resting spot from the minute of the day (a smooth wandering path). */
     private void moveDrift(boolean animate) {
         long minute = System.currentTimeMillis() / 60000L;
-        float tx = (float) Math.cos(minute * 0.9) * Ui.uf(230f);
-        float ty = (float) Math.sin(minute * 1.3) * Ui.uf(110f);
+        float tx = (float) Math.cos(minute * 0.9) * Ui.uf(style == Prefs.SAVER_DEPTH_AERIAL ? 90f : 230f);
+        float ty = (float) Math.sin(minute * 1.3) * Ui.uf(style == Prefs.SAVER_DEPTH_AERIAL ? 22f : 110f);
         if (animate) {
             driftX.animateTo(tx);
             driftY.animateTo(ty);
@@ -135,10 +153,51 @@ final class SaverScene extends View {
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
-        if (style == 1 && wallpaper != null) {
-            // Slow ping-pong zoom + pan over ~3 minutes; the picture is always larger than the screen.
+        if (w <= 0 || h <= 0) return;
+
+        if (style == Prefs.SAVER_DEPTH_AERIAL && wallpaper != null) {
+            float phase = (float) Math.sin((System.currentTimeMillis() - startMs) / 28000.0);
+            int pad = Ui.u(28);
+            int bgShift = Math.round(phase * Ui.uf(16f));
+            dst.set(-pad + bgShift, -pad / 2, w + pad + bgShift, h + pad / 2);
+            bmpPaint.setAlpha(255);
+            canvas.drawBitmap(wallpaper, null, dst, bmpPaint);
+
+            // Translucent glass clock behind peaks & clouds
+            float cx = w / 2f + driftX.value;
+            float baseY = h * 0.43f + driftY.value;
+            timePaint.setShader(new LinearGradient(0, baseY - Ui.uf(240f), 0, baseY,
+                    new int[]{0xE0FFFFFF, 0xAAE8F2FF, 0x58C8DEFF}, new float[]{0f, 0.55f, 1f},
+                    Shader.TileMode.CLAMP));
+            float tw = timePaint.measureText(timeText);
+            canvas.drawText(timeText, cx - tw / 2f, baseY, timePaint);
+            canvas.drawText(timeText, cx - tw / 2f, baseY, rimPaint);
+
+            float dw = datePaint.measureText(dateText);
+            canvas.drawText(dateText, cx - dw / 2f, baseY - Ui.uf(255f), datePaint);
+
+            // Foreground peaks overlapping lower clock
+            if (fg != null) {
+                int fgShift = Math.round(phase * Ui.uf(32f));
+                dst.set(-pad + fgShift, 0, w + pad + fgShift, h);
+                bmpPaint.setAlpha(255);
+                canvas.drawBitmap(fg, null, dst, bmpPaint);
+            }
+            // Volumetric clouds drifting over the lower clock
+            if (clouds != null) {
+                int extra = Math.round(w * 0.14f);
+                int cShift = Math.round(phase * Ui.uf(90f));
+                dst.set(-extra + cShift, 0, w + extra + cShift, h);
+                bmpPaint.setAlpha(235);
+                canvas.drawBitmap(clouds, null, dst, bmpPaint);
+            }
+            canvas.drawColor(0x30000000);
+            return;
+        }
+
+        if (style == Prefs.SAVER_AMBIENT_PAN && wallpaper != null) {
             float t = ((System.currentTimeMillis() - startMs) % 180000L) / 180000f;
-            float pp = t < 0.5f ? t * 2f : (1f - t) * 2f; // 0..1..0
+            float pp = t < 0.5f ? t * 2f : (1f - t) * 2f;
             float scale = Math.max(w / (float) wallpaper.getWidth(), h / (float) wallpaper.getHeight()) * (1.10f + 0.10f * pp);
             float sw = wallpaper.getWidth() * scale;
             float sh = wallpaper.getHeight() * scale;
@@ -146,8 +205,9 @@ final class SaverScene extends View {
             float ty = -(sh - h) * (0.5f - 0.4f * (pp - 0.5f));
             matrix.setScale(scale, scale);
             matrix.postTranslate(tx, ty);
+            bmpPaint.setAlpha(255);
             canvas.drawBitmap(wallpaper, matrix, bmpPaint);
-            canvas.drawColor(0xB8000000); // dim: it's a night-time screensaver
+            canvas.drawColor(0xB8000000);
         }
         float cx = w / 2f + driftX.value;
         float cy = h / 2f + driftY.value;

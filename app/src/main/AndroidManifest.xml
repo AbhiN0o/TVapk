@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- All three are "normal" permissions (granted automatically, no prompt). No INTERNET. -->
+    <!-- Normal permissions (auto-granted) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Optional TV Top Shelf (Watch Next) permissions - grant once via adb pm grant -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- Lets the launcher see which apps are installed (Android 11+ package visibility). -->
+    <!-- Package visibility for installed apps, TV inputs, and Watch Next deep links (Android 11+). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -19,10 +24,17 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+        </intent>
+        <intent>
+            <action android:name="android.media.tv.TvInputService" />
+        </intent>
     </queries>
 
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:icon="@drawable/ic_launcher"
         android:banner="@drawable/banner"
         android:label="Dhruv Home"
@@ -34,7 +46,6 @@
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|uiMode|orientation">
-            <!-- These two lines are what make it a Home screen. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -46,15 +57,26 @@
             </intent-filter>
         </activity>
 
-        <!-- The clock screensaver, selectable as Android's system screensaver. -->
+        <!-- System screensaver ("Daydream") with Depth Aerial + OLED Drift Clock. -->
         <service
             android:name=".ClockDream"
             android:exported="true"
-            android:label="Dhruv Clock"
+            android:label="Dhruv Depth Clock"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
+        <!-- Optional Now Playing listener (enable once via adb cmd notification allow_listener). -->
+        <service
+            android:name=".NowPlayingService"
+            android:exported="true"
+            android:label="Dhruv Now Playing"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
     </application>

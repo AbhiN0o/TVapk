@@ -8,13 +8,12 @@ android {
     compileSdk 34
 
     defaultConfig {
-        // The id the TV sees. Different from v1 (com.dhruv.tvhome) on purpose,
-        // so v2 installs NEXT TO v1 and v1 stays as an emergency Home screen.
+        // Same applicationId as M2 so `adb install -r` updates in place.
         applicationId 'com.dhruv.home'
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '2.1-m2'
+        versionCode 4
+        versionName '3.0-m3'
     }
 
     // One fixed debug key, committed in the repo, so every CI build is signed

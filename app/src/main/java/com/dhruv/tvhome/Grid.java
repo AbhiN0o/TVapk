@@ -22,7 +22,6 @@ final class Grid extends ViewGroup {
     private final Spring scroll;
     private float targetOffset;
 
-    /** All values in design px. */
     Grid(Context c, int columns, int gapX, int gapY, int padX, int padTop, int padBottom, int edgeMargin) {
         super(c);
         this.columns = columns;
@@ -33,7 +32,7 @@ final class Grid extends ViewGroup {
         this.padBottom = padBottom;
         this.edgeMargin = edgeMargin;
         setClipChildren(false);
-        scroll = new Spring(210f, 0.92f, 0.5f, new Spring.Listener() {
+        scroll = new Spring(215f, 0.92f, 0.5f, new Spring.Listener() {
             @Override
             public void onSpring(float value) {
                 setScrollOffsetPx(value);
@@ -82,7 +81,6 @@ final class Grid extends ViewGroup {
         return Ui.uf(padTop) + rows * rowHeightPx() - Ui.uf(gapY) + Ui.uf(padBottom);
     }
 
-    /** Scroll just enough to keep this tile (and its label) comfortably in view. */
     void ensureVisible(View tile) {
         int i = tiles.indexOf(tile);
         int viewport = getHeight();
@@ -121,7 +119,6 @@ final class Grid extends ViewGroup {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         if (tiles.isEmpty()) return;
         int tw = tiles.get(0).tileWidthPx();
-        // Centre the columns horizontally inside the padding.
         float avail = (r - l) - 2f * Ui.uf(padX);
         float used = columns * tw + (columns - 1) * Ui.uf(gapX);
         float startX = Ui.uf(padX) + Math.max(0f, (avail - used) / 2f);

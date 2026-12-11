@@ -6,30 +6,36 @@ import android.view.View;
 import java.util.ArrayList;
 
 /**
- * Holds the current wallpaper and its tiny pre-blurred copy, and cross-fades
- * between old and new. The wallpaper view and the frosted panels both read
- * from here, so they always agree.
+ * Holds the current 3-layer wallpaper bundle (wall, blur, fg peaks, clouds)
+ * and smoothly cross-fades all layers together.
  */
 final class Backdrop {
 
     Bitmap wall;
     Bitmap blur;
+    Bitmap fg;
+    Bitmap clouds;
+
     Bitmap prevWall;
     Bitmap prevBlur;
-    /** 0 = old wallpaper only, 1 = new wallpaper only. */
+    Bitmap prevFg;
+    Bitmap prevClouds;
+
     float fade = 1f;
 
     private final ArrayList<View> clients = new ArrayList<>();
     private final Spring spring;
 
     Backdrop() {
-        spring = new Spring(36f, 1f, 0.004f, new Spring.Listener() {
+        spring = new Spring(34f, 1f, 0.004f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {
                 fade = v;
                 if (v >= 1f) {
                     prevWall = null;
                     prevBlur = null;
+                    prevFg = null;
+                    prevClouds = null;
                 }
                 invalidateClients();
             }
@@ -49,13 +55,16 @@ final class Backdrop {
         return wall != null;
     }
 
-    /** Show a new wallpaper (cross-fading when animate is true and one is already showing). */
-    void set(Bitmap newWall, Bitmap newBlur, boolean animate) {
+    void set(Bitmap newWall, Bitmap newBlur, Bitmap newFg, Bitmap newClouds, boolean animate) {
         if (!animate || wall == null) {
             wall = newWall;
             blur = newBlur;
+            fg = newFg;
+            clouds = newClouds;
             prevWall = null;
             prevBlur = null;
+            prevFg = null;
+            prevClouds = null;
             fade = 1f;
             spring.snap(1f);
             invalidateClients();
@@ -63,19 +72,26 @@ final class Backdrop {
         }
         prevWall = wall;
         prevBlur = blur;
+        prevFg = fg;
+        prevClouds = clouds;
         wall = newWall;
         blur = newBlur;
+        fg = newFg;
+        clouds = newClouds;
         fade = 0f;
         spring.snap(0f);
         spring.animateTo(1f);
     }
 
-    /** Drop all bitmaps (memory trim). */
     void clear() {
         wall = null;
         blur = null;
+        fg = null;
+        clouds = null;
         prevWall = null;
         prevBlur = null;
+        prevFg = null;
+        prevClouds = null;
         fade = 1f;
         spring.snap(1f);
     }
