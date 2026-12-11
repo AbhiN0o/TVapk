@@ -3,21 +3,17 @@ plugins {
 }
 
 android {
-    // Java package for the code (R class etc.) - stays com.dhruv.tvhome.
     namespace 'com.dhruv.tvhome'
     compileSdk 34
 
     defaultConfig {
-        // Same applicationId as M2 so `adb install -r` updates in place.
         applicationId 'com.dhruv.home'
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName '3.0-m3'
+        versionCode 5
+        versionName '4.0-m4'
     }
 
-    // One fixed debug key, committed in the repo, so every CI build is signed
-    // identically and `adb install -r` can update in place.
     signingConfigs {
         debug {
             storeFile file('debug.keystore')

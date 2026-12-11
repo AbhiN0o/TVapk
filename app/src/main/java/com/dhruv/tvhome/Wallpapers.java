@@ -15,11 +15,17 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Comparator;
 
-/** Unified wallpaper generator for Depth Scenes, Classic Themes, Daylight Sky, and My Photos. */
+/**
+ * Unified 1280x720 wallpaper engine supporting:
+ *   0 = Daily UHD Photos (real curated landscape photography + automatic Sky Depth Mask)
+ *   1 = Studio Depth Art (8 cinema-grade fBm fractal/aurora/cloud scenes)
+ *   2 = Classic Themes   (smooth mesh-like dark gradients)
+ *   3 = My Photos        (your own adb-pushed wallpapers + automatic Sky Depth Mask)
+ */
 final class Wallpapers {
 
-    static final int WALL_W = 960;
-    static final int WALL_H = 540;
+    static final int WALL_W = 1280;
+    static final int WALL_H = 720;
     static final int BLUR_W = 240;
     static final int BLUR_H = 135;
 
@@ -68,25 +74,25 @@ final class Wallpapers {
     }
 
     static final Theme[] THEMES = {
-            new Theme("Midnight", 0xFF0A0F24, 0xFF1B1F4B, 0xFF05060F,
-                    new Blob(0.78f, 0.18f, 0.55f, 0x5B4BFF, 0.55f),
-                    new Blob(0.18f, 0.62f, 0.60f, 0x1E88E5, 0.35f),
-                    new Blob(0.60f, 0.98f, 0.50f, 0x7E57C2, 0.30f)),
-            new Theme("Aurora", 0xFF04141A, 0xFF0B3B3A, 0xFF030A0D,
-                    new Blob(0.25f, 0.20f, 0.60f, 0x00E5A0, 0.38f),
-                    new Blob(0.80f, 0.35f, 0.55f, 0x00B8FF, 0.35f),
-                    new Blob(0.55f, 0.95f, 0.50f, 0xB14DFF, 0.28f)),
-            new Theme("Sunset", 0xFF1A0B24, 0xFF5A1F4A, 0xFF140812,
-                    new Blob(0.75f, 0.25f, 0.60f, 0xFF7A45, 0.50f),
-                    new Blob(0.20f, 0.35f, 0.50f, 0xFF3D81, 0.40f),
-                    new Blob(0.50f, 1.00f, 0.70f, 0xFFB347, 0.25f)),
-            new Theme("Ocean", 0xFF031826, 0xFF0A4A6E, 0xFF02080F,
-                    new Blob(0.30f, 0.25f, 0.60f, 0x29B6F6, 0.38f),
-                    new Blob(0.85f, 0.50f, 0.50f, 0x26C6DA, 0.30f),
-                    new Blob(0.45f, 1.00f, 0.60f, 0x3949AB, 0.35f)),
-            new Theme("Graphite", 0xFF121316, 0xFF2A2D35, 0xFF08080A,
-                    new Blob(0.70f, 0.20f, 0.60f, 0xB0B8C8, 0.18f),
-                    new Blob(0.20f, 0.70f, 0.50f, 0x8A7F72, 0.15f)),
+            new Theme("Midnight Velvet", 0xFF070B1E, 0xFF171E4A, 0xFF04050C,
+                    new Blob(0.76f, 0.20f, 0.58f, 0x6250FF, 0.52f),
+                    new Blob(0.20f, 0.62f, 0.62f, 0x1E88E5, 0.34f),
+                    new Blob(0.58f, 0.96f, 0.52f, 0x8E5CF6, 0.30f)),
+            new Theme("Emerald Mist", 0xFF031218, 0xFF0A3739, 0xFF02080C,
+                    new Blob(0.26f, 0.22f, 0.60f, 0x00E5A0, 0.36f),
+                    new Blob(0.80f, 0.34f, 0.56f, 0x00B8FF, 0.34f),
+                    new Blob(0.52f, 0.95f, 0.52f, 0x9C5CFF, 0.26f)),
+            new Theme("Crimson Ember", 0xFF180920, 0xFF561D46, 0xFF10060F,
+                    new Blob(0.74f, 0.26f, 0.62f, 0xFF7B47, 0.48f),
+                    new Blob(0.20f, 0.36f, 0.52f, 0xFF3E80, 0.38f),
+                    new Blob(0.50f, 1.00f, 0.72f, 0xFFB347, 0.24f)),
+            new Theme("Deep Pacific", 0xFF021422, 0xFF094266, 0xFF02070E,
+                    new Blob(0.30f, 0.24f, 0.62f, 0x29B6F6, 0.38f),
+                    new Blob(0.84f, 0.50f, 0.52f, 0x26C6DA, 0.30f),
+                    new Blob(0.45f, 1.00f, 0.62f, 0x3949AB, 0.34f)),
+            new Theme("Obsidian Gold", 0xFF0D0E12, 0xFF21242C, 0xFF060608,
+                    new Blob(0.72f, 0.22f, 0.58f, 0xD4A853, 0.22f),
+                    new Blob(0.22f, 0.70f, 0.52f, 0x8F9BB3, 0.16f)),
     };
 
     static Bitmap generate(int index, int w, int h) {
@@ -121,11 +127,11 @@ final class Wallpapers {
         Paint p = new Paint();
         p.setDither(true);
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x55000000, 0x00000000, 0x00000000, 0x62000000},
-                new float[]{0f, 0.38f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x38000000, 0x08000000, 0x00000000, 0x22000000, 0x6E000000},
+                new float[]{0f, 0.20f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-        p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.72f,
-                new int[]{0x00000000, 0x00000000, 0x4D000000}, new float[]{0f, 0.6f, 1f},
+        p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.76f,
+                new int[]{0x00000000, 0x00000000, 0x44000000}, new float[]{0f, 0.62f, 1f},
                 Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         if (dither) dither(bmp, seed);
@@ -234,29 +240,40 @@ final class Wallpapers {
         int src = prefs.wallSource();
         boolean depthMask = prefs.depthMask();
 
+        if (src == Prefs.SRC_DAILY_UHD) {
+            Bitmap photo = OnlineWallpapers.loadDaily(c, prefs.dailyIndex(), w, h);
+            if (photo != null) {
+                Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(photo) : null;
+                Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
+                return new Rendered(photo, blur(photo), fg, mist);
+            }
+            // Offline fallback: seamlessly render Studio Depth Art
+            DepthScenes.Bundle b = DepthScenes.generate(
+                    prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
+            return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds);
+        }
+
         if (src == Prefs.SRC_DEPTH) {
             DepthScenes.Bundle b = DepthScenes.generate(
                     prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
             return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds);
         }
-        if (src == Prefs.SRC_DAYLIGHT) {
-            Bitmap bg = Daylight.generate(w, h, Calendar.getInstance(), lat, lon);
-            Bitmap clouds = depthMask ? DepthScenes.generatePhotoClouds(w, h) : null;
-            return new Rendered(bg, blur(bg), null, clouds);
-        }
+
         if (src == Prefs.SRC_PHOTOS) {
             File[] files = photoFiles(c);
             if (files.length > 0) {
                 int i = Math.floorMod(prefs.photoIndex(), files.length);
                 Bitmap bg = fromPhoto(files[i], w, h);
                 if (bg != null) {
-                    Bitmap clouds = depthMask ? DepthScenes.generatePhotoClouds(w, h) : null;
-                    return new Rendered(bg, blur(bg), null, clouds);
+                    Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(bg) : null;
+                    Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
+                    return new Rendered(bg, blur(bg), fg, mist);
                 }
             }
         }
+
         Bitmap bg = generate(prefs.theme(), w, h);
-        Bitmap clouds = depthMask ? DepthScenes.generatePhotoClouds(w, h) : null;
+        Bitmap clouds = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
         return new Rendered(bg, blur(bg), null, clouds);
     }
 }

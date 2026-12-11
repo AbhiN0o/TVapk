@@ -12,7 +12,13 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.view.View;
 
-/** Ambient glow behind the dock with cached color filter (zero allocations in onDraw). */
+/**
+ * Ambient glow rising seamlessly from behind the dock in the focused app's accent color.
+ *
+ * Uses a square 160x160 mask whose radial gradient reaches exact 0% alpha well inside
+ * the bitmap borders (radius 72 < 80), eliminating the hard horizontal clipping seam
+ * that previously appeared around 32-35% from the top of the screen.
+ */
 final class GlowView extends View {
 
     private static Bitmap mask;
@@ -28,7 +34,7 @@ final class GlowView extends View {
 
     GlowView(Context c) {
         super(c);
-        paint.setAlpha(115);
+        paint.setAlpha(108);
         blend = new Spring(55f, 1f, 0.005f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {
@@ -67,7 +73,8 @@ final class GlowView extends View {
         }
         int w = getWidth();
         int h = getHeight();
-        dst.set(-w / 5, Math.round(h * 0.32f), w + w / 5, Math.round(h * 1.32f));
+        // Smooth elliptical stretch centered near bottom dock; reaches 0 alpha well before top edge.
+        dst.set(-w / 4, Math.round(h * 0.18f), w + w / 4, Math.round(h * 1.42f));
         canvas.drawBitmap(mask, null, dst, paint);
     }
 
@@ -76,16 +83,17 @@ final class GlowView extends View {
     }
 
     private static Bitmap buildMask() {
-        int w = 128;
-        int h = 72;
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        int s = 160;
+        Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        Paint p = new Paint();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setDither(true);
-        p.setShader(new RadialGradient(w / 2f, h / 2f, w / 2f,
-                new int[]{0xFFFFFFFF, 0x80FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 1f},
+        // Radius 72 inside half-size 80 guarantees 8px of pure transparent margin on all 4 edges!
+        p.setShader(new RadialGradient(s / 2f, s / 2f, 72f,
+                new int[]{0xFFFFFFFF, 0xA8FFFFFF, 0x38FFFFFF, 0x00FFFFFF},
+                new float[]{0f, 0.36f, 0.72f, 1f},
                 Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, w, h, p);
+        c.drawCircle(s / 2f, s / 2f, 72f, p);
         return b;
     }
 

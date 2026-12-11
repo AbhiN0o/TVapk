@@ -14,12 +14,11 @@ import java.util.List;
 
 /**
  * Right-edge slide-over Apple TV Control Center:
+ *  - One-click 3D Mechanical Tourbillon Watch Screensaver + Watch Finish switcher
  *  - Direct HDMI / TV Input Switcher
- *  - Sleep Timer countdown
- *  - Late-Night Screen Dimmer
- *  - Quick Wallpaper Scene & Depth Clouds switches
- *  - Now Playing controls (when active)
- *  - Free RAM, Wi-Fi, Bluetooth, Display & Android Settings
+ *  - Quick Wallpaper Next & Source Toggle (Daily UHD / Studio Depth Art)
+ *  - Sleep Timer countdown & Late-Night Screen Dimmer
+ *  - Now Playing controls, RAM Cleaner, Wi-Fi, Bluetooth, Display & Settings
  */
 final class ControlCenter extends Overlay {
 
@@ -28,8 +27,10 @@ final class ControlCenter extends Overlay {
         void onCycleSleepTimer();
         void onCycleDimmer();
         void onNextWallpaper();
+        void onCycleWallSource();
         void onToggleDepthClouds();
-        void onPreviewScreensaver();
+        void onLaunchWatchScreensaver();
+        void onCycleWatchFinish();
         void onFreeRam();
         void onNowPlayingToggle();
         void onNowPlayingNext();
@@ -44,8 +45,8 @@ final class ControlCenter extends Overlay {
     private final GlassPanel drawer;
 
     ControlCenter(Context c, Backdrop backdrop, String statusLine, String sleepLabel,
-                  String dimmerLabel, String sceneLabel, boolean depthOn,
-                  List<TvInputs.Input> inputs, NowPlayingService.Track track,
+                  String dimmerLabel, String sourceLabel, String sceneLabel, boolean depthOn,
+                  String watchFinishLabel, List<TvInputs.Input> inputs, NowPlayingService.Track track,
                   final Callbacks cb) {
         super(c);
 
@@ -99,6 +100,30 @@ final class ControlCenter extends Overlay {
             });
         }
 
+        addSection(c, col, "3D Mechanical Watch & Screensaver");
+        addAction(c, col, "Launch 3D Tourbillon Watch", new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onLaunchWatchScreensaver();
+                    }
+                });
+            }
+        });
+        addAction(c, col, "Watch Finish: " + watchFinishLabel, new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onCycleWatchFinish();
+                    }
+                });
+            }
+        });
+
         if (inputs != null && !inputs.isEmpty()) {
             addSection(c, col, "TV Inputs (HDMI / AV)");
             for (final TvInputs.Input in : inputs) {
@@ -116,8 +141,8 @@ final class ControlCenter extends Overlay {
             }
         }
 
-        addSection(c, col, "Atmosphere & Display");
-        addAction(c, col, "Scene: " + sceneLabel + "  (Next)", new Runnable() {
+        addSection(c, col, "Wallpaper & Atmosphere");
+        addAction(c, col, "Next: " + sceneLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -128,7 +153,18 @@ final class ControlCenter extends Overlay {
                 });
             }
         });
-        addAction(c, col, "Depth Clouds over Clock: " + (depthOn ? "On" : "Off"), new Runnable() {
+        addAction(c, col, "Source: " + sourceLabel + "  (Switch)", new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onCycleWallSource();
+                    }
+                });
+            }
+        });
+        addAction(c, col, "Depth Occlusion & Clouds: " + (depthOn ? "On" : "Off"), new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -157,17 +193,6 @@ final class ControlCenter extends Overlay {
                     @Override
                     public void run() {
                         cb.onCycleSleepTimer();
-                    }
-                });
-            }
-        });
-        addAction(c, col, "Start Depth Screensaver", new Runnable() {
-            @Override
-            public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onPreviewScreensaver();
                     }
                 });
             }
@@ -255,7 +280,7 @@ final class ControlCenter extends Overlay {
         drawer.addView(outer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LayoutParams dlp = new LayoutParams(Ui.u(640), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT);
+        LayoutParams dlp = new LayoutParams(Ui.u(660), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT);
         dlp.topMargin = Ui.u(36);
         dlp.bottomMargin = Ui.u(36);
         dlp.rightMargin = Ui.u(36);
@@ -281,7 +306,7 @@ final class ControlCenter extends Overlay {
             }
         });
         col.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(68)));
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(66)));
     }
 
     @Override

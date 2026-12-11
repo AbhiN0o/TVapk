@@ -6,7 +6,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** System screensaver ("Daydream") using the 3-layer Depth Aerial / Drift OLED scene. */
+/** System screensaver ("Daydream") supporting the 3D Mechanical Tourbillon Watch & Depth Aerial. */
 public class ClockDream extends DreamService {
 
     private SaverScene scene;
@@ -17,13 +17,13 @@ public class ClockDream extends DreamService {
         super.onAttachedToWindow();
         setInteractive(false);
         setFullscreen(true);
-        setScreenBright(false);
+        setScreenBright(true);
         Ui.init(this);
         final Prefs prefs = new Prefs(this);
         final int style = prefs.saverStyle();
-        scene = new SaverScene(this, style);
+        scene = new SaverScene(this, style, prefs.watchFinish());
         setContentView(scene);
-        if (style != Prefs.SAVER_DRIFT_OLED) {
+        if (style == Prefs.SAVER_DEPTH_AERIAL || style == Prefs.SAVER_AMBIENT_PAN) {
             worker = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());
             worker.execute(new Runnable() {
                 @Override

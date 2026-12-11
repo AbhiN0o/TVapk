@@ -14,8 +14,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Layer 1: Giant translucent Apple-style depth clock.
- * Sits ABOVE WallpaperLayer and BELOW DepthForegroundView (clouds & mountains).
+ * Layer 1: Giant translucent Apple-style depth clock sitting ABOVE WallpaperLayer
+ * and BELOW DepthForegroundView (real mountain cutouts & drifting volumetric clouds).
  */
 final class DepthClockView extends View {
 
@@ -31,6 +31,7 @@ final class DepthClockView extends View {
 
     private int clockStyle = Prefs.CLOCK_GLASS_BOLD;
     private int clockLayout = Prefs.LAYOUT_CENTER_DEPTH;
+    private boolean shelfShown;
     private float lastClockTop = -1f;
     private float lastClockBot = -1f;
 
@@ -38,15 +39,15 @@ final class DepthClockView extends View {
         super(c);
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(Ui.uf(2.2f));
-        rimPaint.setColor(0x52FFFFFF);
+        rimPaint.setColor(0x58FFFFFF);
 
-        subPaint.setColor(0xDCFFFFFF);
+        subPaint.setColor(0xE0FFFFFF);
         subPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        subPaint.setShadowLayer(Ui.uf(10f), 0f, Ui.uf(2f), 0x80000000);
+        subPaint.setShadowLayer(Ui.uf(12f), 0f, Ui.uf(2f), 0x88000000);
 
-        greetPaint.setColor(0xCCFFFFFF);
+        greetPaint.setColor(0xD0FFFFFF);
         greetPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        greetPaint.setShadowLayer(Ui.uf(10f), 0f, Ui.uf(2f), 0x80000000);
+        greetPaint.setShadowLayer(Ui.uf(12f), 0f, Ui.uf(2f), 0x88000000);
 
         applyStyle();
         refreshTime();
@@ -57,6 +58,13 @@ final class DepthClockView extends View {
         this.clockLayout = layout;
         lastClockTop = -1f;
         applyStyle();
+        invalidate();
+    }
+
+    void setShelfShown(boolean shown) {
+        if (this.shelfShown == shown) return;
+        this.shelfShown = shown;
+        lastClockTop = -1f;
         invalidate();
     }
 
@@ -85,7 +93,7 @@ final class DepthClockView extends View {
         switch (clockStyle) {
             case Prefs.CLOCK_ULTRA_THIN:
                 tf = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-                size = center ? 285f : 200f;
+                size = center ? 286f : 200f;
                 break;
             case Prefs.CLOCK_EDITORIAL:
                 tf = Typeface.create("serif", Typeface.BOLD);
@@ -101,7 +109,7 @@ final class DepthClockView extends View {
         }
         fillPaint.setTypeface(tf);
         fillPaint.setTextSize(Ui.uf(size));
-        fillPaint.setShadowLayer(Ui.uf(26f), 0f, Ui.uf(6f), 0x48000000);
+        fillPaint.setShadowLayer(Ui.uf(28f), 0f, Ui.uf(6f), 0x52000000);
 
         rimPaint.setTypeface(tf);
         rimPaint.setTextSize(Ui.uf(size));
@@ -117,7 +125,7 @@ final class DepthClockView extends View {
         if (w <= 0 || h <= 0) return;
 
         boolean center = clockLayout == Prefs.LAYOUT_CENTER_DEPTH;
-        float baselineY = center ? h * 0.375f : h * 0.285f;
+        float baselineY = center ? h * (shelfShown ? 0.345f : 0.388f) : h * 0.280f;
         Paint.FontMetrics fm = fillPaint.getFontMetrics();
         float topY = baselineY + fm.ascent * 0.85f;
         float botY = baselineY + fm.descent * 0.2f;
@@ -130,7 +138,7 @@ final class DepthClockView extends View {
                         new int[]{0xF2FFFFFF, 0xCCEEF5FF}, null, Shader.TileMode.CLAMP));
             } else {
                 fillPaint.setShader(new LinearGradient(0, topY, 0, botY,
-                        new int[]{0xDCFFFFFF, 0xAAE8F2FF, 0x62D2E4FF},
+                        new int[]{0xE2FFFFFF, 0xB2ECF4FF, 0x6AD4E6FF},
                         new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             }
         }
@@ -142,10 +150,10 @@ final class DepthClockView extends View {
 
         if (center) {
             float cx = w * 0.50f;
-            float infoY = topY - Ui.uf(22f);
+            float infoY = topY - Ui.uf(20f);
             if (!greetingText.isEmpty()) {
                 float gw = greetPaint.measureText(greetingText);
-                canvas.drawText(greetingText, cx - gw / 2f, infoY - Ui.uf(40f), greetPaint);
+                canvas.drawText(greetingText, cx - gw / 2f, infoY - Ui.uf(38f), greetPaint);
             }
             float sw = subPaint.measureText(subLine);
             canvas.drawText(subLine, cx - sw / 2f, infoY, subPaint);

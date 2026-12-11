@@ -14,14 +14,14 @@ import java.util.Set;
 /** Everything the launcher remembers (SharedPreferences). Small and local. */
 final class Prefs {
 
-    static final int SRC_DEPTH = 0;     // 8 layered depth scenes (clock behind clouds/peaks)
-    static final int SRC_THEMES = 1;    // Classic gradient themes
-    static final int SRC_DAYLIGHT = 2;  // Minimal live sky gradient
+    static final int SRC_DAILY_UHD = 0; // Real daily 1920x1080 UHD photography + sky depth mask!
+    static final int SRC_DEPTH = 1;     // 8 cinema-grade procedural fBm depth scenes
+    static final int SRC_THEMES = 2;    // Velvet gradient themes
     static final int SRC_PHOTOS = 3;    // User photos from wallpapers folder
 
-    static final int FX_FULL = 0;       // 3D tilt, sheen, drifting clouds, 3-plane parallax
-    static final int FX_BALANCED = 1;   // Smooth 60fps: depth layers + glass + glow, no 3D rotation
-    static final int FX_LITE = 2;       // Minimal GPU cost
+    static final int FX_FULL = 0;
+    static final int FX_BALANCED = 1;
+    static final int FX_LITE = 2;
 
     static final int CLOCK_GLASS_BOLD = 0;
     static final int CLOCK_ULTRA_THIN = 1;
@@ -31,13 +31,14 @@ final class Prefs {
     static final int LAYOUT_CENTER_DEPTH = 0;
     static final int LAYOUT_TOP_LEFT = 1;
 
-    static final int SHELF_AUTO = 0;    // Watch Next (if available), else Recent/Suggested
-    static final int SHELF_RECENT = 1;  // Always Recent/Suggested
-    static final int SHELF_OFF = 2;     // Clean wallpaper showcase
+    static final int SHELF_AUTO = 0;
+    static final int SHELF_RECENT = 1;
+    static final int SHELF_OFF = 2;
 
-    static final int SAVER_DEPTH_AERIAL = 0;
-    static final int SAVER_DRIFT_OLED = 1;
-    static final int SAVER_AMBIENT_PAN = 2;
+    static final int SAVER_WATCH_3D = 0;     // 3D Openworked Flying Tourbillon Skeleton Watch!
+    static final int SAVER_DEPTH_AERIAL = 1; // Depth wallpaper + translucent clock + drifting clouds
+    static final int SAVER_DRIFT_OLED = 2;   // Pure black OLED drift clock
+    static final int SAVER_AMBIENT_PAN = 3;  // Slow Ken Burns wallpaper pan
 
     private final SharedPreferences sp;
     private History history;
@@ -47,8 +48,11 @@ final class Prefs {
     }
 
     // ---- wallpaper & depth ----
-    int wallSource() { return sp.getInt("wallSourceV3", SRC_DEPTH); }
-    void setWallSource(int i) { sp.edit().putInt("wallSourceV3", i).apply(); }
+    int wallSource() { return sp.getInt("wallSourceV4", SRC_DAILY_UHD); }
+    void setWallSource(int i) { sp.edit().putInt("wallSourceV4", i).apply(); }
+
+    int dailyIndex() { return sp.getInt("dailyIndex", 0); }
+    void setDailyIndex(int i) { sp.edit().putInt("dailyIndex", i).apply(); }
 
     int depthScene() { return sp.getInt("depthScene", 0); }
     void setDepthScene(int i) { sp.edit().putInt("depthScene", i).apply(); }
@@ -74,7 +78,7 @@ final class Prefs {
     int clockLayout() { return sp.getInt("clockLayout", LAYOUT_CENTER_DEPTH); }
     void setClockLayout(int i) { sp.edit().putInt("clockLayout", i).apply(); }
 
-    int rotateMin() { return sp.getInt("rotateMin", 0); }
+    int rotateMin() { return sp.getInt("rotateMin", 30); }
     void setRotateMin(int m) { sp.edit().putInt("rotateMin", m).apply(); }
 
     // ---- performance & look ----
@@ -111,12 +115,15 @@ final class Prefs {
     String bootApp() { return sp.getString("bootApp", ""); }
     void setBootApp(String pkg) { sp.edit().putString("bootApp", pkg == null ? "" : pkg).apply(); }
 
-    // ---- screensaver ----
-    int saverMin() { return sp.getInt("saverMin", 10); }
+    // ---- screensaver & 3D mechanical watch ----
+    int saverMin() { return sp.getInt("saverMin", 5); }
     void setSaverMin(int m) { sp.edit().putInt("saverMin", m).apply(); }
 
-    int saverStyle() { return sp.getInt("saverStyleV3", SAVER_DEPTH_AERIAL); }
-    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV3", s).apply(); }
+    int saverStyle() { return sp.getInt("saverStyleV4", SAVER_WATCH_3D); }
+    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV4", s).apply(); }
+
+    int watchFinish() { return sp.getInt("watchFinish", 0); }
+    void setWatchFinish(int f) { sp.edit().putInt("watchFinish", f).apply(); }
 
     // ---- apps & custom names ----
     boolean showHidden() { return sp.getBoolean("showHidden", false); }

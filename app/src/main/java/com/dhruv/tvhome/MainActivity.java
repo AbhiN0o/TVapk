@@ -47,24 +47,19 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Dhruv Home - Milestone 3 (tvOS 26 Liquid Glass + Layered Depth Wallpaper Engine).
- *
- * Visual Stack (back -> front):
- *   0. WallpaperLayer      - Sky / stars / aurora / ocean / photos (parallax 0.25x)
- *   1. DepthClockView      - Giant translucent frosted glass clock (parallax 0.50x)
- *   2. DepthForegroundView - Mountain peaks + GPU-drifting clouds OVER clock (parallax 0.90x)
- *   3. GlowView            - Ambient app-color glow behind the dock (cached ColorFilter)
- *   4. Content             - Top pills, Now Playing, Top Shelf (Watch Next / Recent),
- *                            SIBLING GlassPanel + Dock (zero glass redraws during scroll!)
- *   5. Night Dimmer Veil   - Optional late-night translucent dark screen overlay
- *   6. VolumeOverlay       - Floating Liquid Glass volume HUD
- *   7. Overlays / Saver    - Control Center drawer, Settings, All Apps, Depth Screensaver
+ * Dhruv Home - Milestone 4:
+ *  - Fixed the 35% horizontal line seam (GlowView square seamless radial gradient)
+ *  - Daily 1920x1080 UHD Photography + automatic Sky-Aware Depth Mask
+ *  - 8 Cinema-Grade fBm Fractal & Volumetric Cloud Studio Depth Art scenes
+ *  - 3D Openworked Flying Tourbillon Mechanical Watch Screensaver (3 finishes)
+ *  - tvOS 26 Liquid Glass UI, Control Center, Top Shelf Watch Next, Now Playing & Live Weather
  */
 public class MainActivity extends Activity implements Overlay.Host {
 
     private static final int[] SLEEP_MINUTES = {0, 15, 30, 45, 60, 90};
     private static final int[] DIMMER_ALPHA = {0x00000000, 0x42000000, 0x76000000, 0xA8000000};
     private static final String[] DIMMER_LABELS = {"Off", "25%", "45%", "65%"};
+    private static final String[] SOURCE_NAMES = {"Daily UHD Photos", "Studio Depth Art", "Velvet Themes", "My Photos"};
     private static boolean bootAutoLaunchChecked;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -90,6 +85,7 @@ public class MainActivity extends Activity implements Overlay.Host {
 
     private TextView hint;
     private Pill pillNowPlaying;
+    private Pill pillWatch;
     private Pill pillControl;
     private Pill pillSettings;
     private View dimmerVeil;
@@ -167,7 +163,6 @@ public class MainActivity extends Activity implements Overlay.Host {
     private void maybeAutoLaunchBootApp() {
         if (bootAutoLaunchChecked) return;
         bootAutoLaunchChecked = true;
-        // Only auto-launch on a fresh boot (within first 90s of device uptime)
         if (SystemClock.elapsedRealtime() > 90000L) return;
         final String pkg = prefs.bootApp();
         if (pkg == null || pkg.isEmpty()) return;
@@ -207,8 +202,7 @@ public class MainActivity extends Activity implements Overlay.Host {
 
         if (!backdrop.hasWallpaper()) {
             loadWallpaper(false);
-        } else if (prefs.wallSource() == Prefs.SRC_DAYLIGHT
-                || (prefs.wallSource() == Prefs.SRC_DEPTH && prefs.depthScene() == 0)) {
+        } else if (prefs.wallSource() == Prefs.SRC_DEPTH && prefs.depthScene() == 0) {
             loadWallpaper(true);
         }
         refreshWeather(false);
@@ -325,7 +319,6 @@ public class MainActivity extends Activity implements Overlay.Host {
             return handleReorderKey(e);
         }
 
-        // Custom Liquid Glass Volume HUD on Home
         if (prefs.volumeOverlay()
                 && (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN
                 || code == KeyEvent.KEYCODE_VOLUME_MUTE)) {
@@ -333,11 +326,20 @@ public class MainActivity extends Activity implements Overlay.Host {
             return true;
         }
 
-        // Menu / Info / Guide shortcut opens Control Center directly
-        if (down && e.getRepeatCount() == 0 && stack.isEmpty()
-                && (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_INFO)) {
-            openControlCenter();
-            return true;
+        // Menu / Info opens Control Center; Channel Up/Down cycles wallpapers effortlessly!
+        if (down && e.getRepeatCount() == 0 && stack.isEmpty()) {
+            if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_INFO) {
+                openControlCenter();
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_MEDIA_NEXT) {
+                stepWallpaper(1);
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_CHANNEL_DOWN || code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                stepWallpaper(-1);
+                return true;
+            }
         }
 
         int dx = 0;
@@ -409,47 +411,43 @@ public class MainActivity extends Activity implements Overlay.Host {
         root = new FrameLayout(this);
         root.setClipChildren(false);
 
-        // Layer 0: Sky / Wallpaper Backdrop
         wallLayer = new WallpaperLayer(this, backdrop);
         root.addView(wallLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Layer 1: Giant Translucent Glass Clock (BEHIND foreground clouds & mountains!)
         depthClock = new DepthClockView(this);
         root.addView(depthClock, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Layer 2: Foreground Peaks + Drifting Volumetric Translucent Clouds (OVER clock!)
         depthFg = new DepthForegroundView(this, backdrop);
         root.addView(depthFg, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Layer 3: Ambient app-color glow behind the dock
         glow = new GlowView(this);
         root.addView(glow, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Layer 4: Interactive UI (Pills, Top Shelf, Dock)
         content = new FrameLayout(this);
         content.setClipChildren(false);
         root.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // ---- top bar quick pills (top right) ----
+        // ---- top bar quick pills ----
         LinearLayout pills = new LinearLayout(this);
         pills.setOrientation(LinearLayout.HORIZONTAL);
         pillNowPlaying = new Pill(this, "");
-        pillNowPlaying.setMaxWidth(Ui.u(420));
+        pillNowPlaying.setMaxWidth(Ui.u(390));
         pillNowPlaying.setVisibility(View.GONE);
+        pillWatch = new Pill(this, "3D Watch");
         pillControl = new Pill(this, "Control");
         pillSettings = new Pill(this, "Settings");
 
-        Pill[] all = {pillNowPlaying, pillControl, pillSettings};
+        Pill[] all = {pillNowPlaying, pillWatch, pillControl, pillSettings};
         for (int i = 0; i < all.length; i++) {
             all[i].setId(View.generateViewId());
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) plp.leftMargin = Ui.u(16);
+            if (i > 0) plp.leftMargin = Ui.u(14);
             pills.addView(all[i], plp);
             all[i].setOnKeyListener(new View.OnKeyListener() {
                 @Override
@@ -474,6 +472,12 @@ public class MainActivity extends Activity implements Overlay.Host {
                 }, 350L);
             }
         });
+        pillWatch.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showWatchSaverNow();
+            }
+        });
         pillControl.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -489,23 +493,22 @@ public class MainActivity extends Activity implements Overlay.Host {
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.RIGHT);
-        plp.topMargin = Ui.u(52);
-        plp.rightMargin = Ui.u(78);
+        plp.topMargin = Ui.u(48);
+        plp.rightMargin = Ui.u(74);
         content.addView(pills, plp);
 
-        // ---- Top Shelf: Watch Next posters OR Recent / Suggested apps ----
+        // ---- Top Shelf: Watch Next posters OR Recent / Suggested ----
         shelf = new LinearLayout(this);
         shelf.setOrientation(LinearLayout.VERTICAL);
         shelf.setClipChildren(false);
         shelfTitle = new TextView(this);
-        style(shelfTitle, 27f, 0xD4FFFFFF);
+        style(shelfTitle, 26f, 0xD4FFFFFF);
         LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         stl.leftMargin = Ui.u(104);
         stl.bottomMargin = Ui.u(6);
         shelf.addView(shelfTitle, stl);
 
-        // Recent/Suggested dock strip
         shelfDock = new Dock(this, 240, 30, 48, 48, 22, 60);
         LinearLayout.LayoutParams sdl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(220));
@@ -513,7 +516,6 @@ public class MainActivity extends Activity implements Overlay.Host {
         sdl.rightMargin = Ui.u(56);
         shelf.addView(shelfDock, sdl);
 
-        // Watch Next poster strip
         watchScroll = new HorizontalScrollView(this);
         watchScroll.setHorizontalScrollBarEnabled(false);
         watchScroll.setClipChildren(false);
@@ -535,7 +537,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         shelf.setVisibility(View.GONE);
         content.addView(shelf, shl);
 
-        // ---- SIBLING Liquid Glass Dock Backdrop + Dock (fixes M2's 38.8% jank!) ----
+        // ---- SIBLING Liquid Glass Dock Backdrop + Dock ----
         FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(316), Gravity.BOTTOM);
         glp.leftMargin = Ui.u(48);
@@ -572,13 +574,11 @@ public class MainActivity extends Activity implements Overlay.Host {
         content.addView(hint, hl);
         resetHint();
 
-        // Layer 5: Late-Night Screen Dimmer Veil (non-focusable, non-clickable)
         dimmerVeil = new View(this);
         dimmerVeil.setBackgroundColor(0x00000000);
         root.addView(dimmerVeil, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Layer 6: Liquid Glass Volume HUD
         volumeOverlay = new VolumeOverlay(this, backdrop);
         FrameLayout.LayoutParams vlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -598,7 +598,7 @@ public class MainActivity extends Activity implements Overlay.Host {
             depthFg.setParallax(0f);
             return;
         }
-        float norm = maxOffsetPx <= 1f ? 0f : (offsetPx / maxOffsetPx) - 0.5f; // -0.5 .. +0.5
+        float norm = maxOffsetPx <= 1f ? 0f : (offsetPx / maxOffsetPx) - 0.5f;
         float maxShift = Ui.uf(36f);
         float shift = -norm * maxShift;
         wallLayer.setTranslationX(shift * 0.25f);
@@ -630,7 +630,7 @@ public class MainActivity extends Activity implements Overlay.Host {
     }
 
     private void resetHint() {
-        String s = "Down: All Apps   \u00B7   Hold OK: Options   \u00B7   Menu: Control Center";
+        String s = "Down: All Apps   \u00B7   Hold OK: Options   \u00B7   CH+/CH-: Next Wallpaper";
         if (sleepEndAtMs > System.currentTimeMillis()) {
             long remMin = Math.max(1L, (sleepEndAtMs - System.currentTimeMillis() + 59999L) / 60000L);
             s += "   \u00B7   Sleep in " + remMin + "m";
@@ -877,7 +877,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         return t;
     }
 
-    // ---- Top Shelf (Watch Next OR Recent / Suggested) ----
+    // ---- Top Shelf ----
 
     private void refreshTopShelf() {
         if (heavyReleased || destroyed) return;
@@ -886,6 +886,7 @@ public class MainActivity extends Activity implements Overlay.Host {
             shelfDock.clearTiles();
             watchRow.removeAllViews();
             shelf.setVisibility(View.GONE);
+            depthClock.setShelfShown(false);
             return;
         }
         if (mode == Prefs.SHELF_AUTO && TopShelf.hasPermission(this)) {
@@ -940,6 +941,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         shelfTitle.setText("Continue Watching");
         watchScroll.setVisibility(View.VISIBLE);
         shelf.setVisibility(View.VISIBLE);
+        depthClock.setShelfShown(true);
     }
 
     private void refreshRecentShelf() {
@@ -999,11 +1001,13 @@ public class MainActivity extends Activity implements Overlay.Host {
         if (shelfTiles.isEmpty()) {
             shelfDock.clearTiles();
             shelf.setVisibility(View.GONE);
+            depthClock.setShelfShown(false);
             return;
         }
         shelfTitle.setText(fromRecents ? "Recent" : "Suggested for now");
         shelfDock.setTiles(shelfTiles);
         shelf.setVisibility(View.VISIBLE);
+        depthClock.setShelfShown(true);
     }
 
     // ---- launching ----
@@ -1117,9 +1121,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                         artCache.remove(pkg);
                         appsDirty = true;
                         loadApps();
-                        if (allApps != null) {
-                            allApps.close(null);
-                        }
+                        if (allApps != null) allApps.close(null);
                     }
                 })
                 .setNegativeButton("Cancel", null)
@@ -1256,12 +1258,12 @@ public class MainActivity extends Activity implements Overlay.Host {
         allApps.setApps(shown, hidden, fxTier, focusPkg);
     }
 
-    // ================================================================== screensaver & sleep timer
+    // ================================================================== screensaver & 3D Watch
 
     private final Runnable idleRunnable = new Runnable() {
         @Override
         public void run() {
-            if (started && stack.isEmpty() && saver == null && reorderTile == null) showSaver();
+            if (started && stack.isEmpty() && saver == null && reorderTile == null) showSaver(prefs.saverStyle());
         }
     };
 
@@ -1273,14 +1275,18 @@ public class MainActivity extends Activity implements Overlay.Host {
         }
     }
 
-    private void showSaver() {
+    private void showWatchSaverNow() {
+        showSaver(Prefs.SAVER_WATCH_3D);
+    }
+
+    private void showSaver(int style) {
         if (saver != null) return;
-        saver = new SaverScene(this, prefs.saverStyle());
+        saver = new SaverScene(this, style, prefs.watchFinish());
         saver.setLayers(backdrop.wall, backdrop.fg, backdrop.clouds);
         saver.setAlpha(0f);
         root.addView(saver, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        saver.animate().alpha(1f).setDuration(800).start();
+        saver.animate().alpha(1f).setDuration(750).start();
         content.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         depthFg.setRunning(false);
         saver.start();
@@ -1303,18 +1309,11 @@ public class MainActivity extends Activity implements Overlay.Host {
             sleepEndAtMs = 0L;
             sleepOptionIdx = 0;
             updateSleepUi();
-            // Put screen into OLED-dark standby screensaver and stop background media
             NowPlayingService.Track t = NowPlayingService.queryActive(MainActivity.this);
             if (t != null && t.playing) NowPlayingService.togglePlayPause(MainActivity.this);
             closeOverlaysNow();
             if (saver != null) hideSaver();
-            saver = new SaverScene(MainActivity.this, Prefs.SAVER_DRIFT_OLED);
-            saver.setAlpha(0f);
-            root.addView(saver, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            saver.animate().alpha(1f).setDuration(1000).start();
-            content.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-            saver.start();
+            showSaver(Prefs.SAVER_DRIFT_OLED);
         }
     };
 
@@ -1407,7 +1406,7 @@ public class MainActivity extends Activity implements Overlay.Host {
     private final Runnable rotateRunnable = new Runnable() {
         @Override
         public void run() {
-            advanceWallpaper();
+            stepWallpaperSilent(1);
             scheduleRotation();
         }
     };
@@ -1417,7 +1416,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         if (!started) return;
         long delay = 0L;
         int src = prefs.wallSource();
-        if (src == Prefs.SRC_DAYLIGHT || (src == Prefs.SRC_DEPTH && prefs.depthScene() == 0 && prefs.rotateMin() == 0)) {
+        if (src == Prefs.SRC_DEPTH && prefs.depthScene() == 0 && prefs.rotateMin() == 0) {
             delay = 10 * 60000L;
         } else if (prefs.rotateMin() > 0) {
             delay = prefs.rotateMin() * 60000L;
@@ -1425,23 +1424,34 @@ public class MainActivity extends Activity implements Overlay.Host {
         if (delay > 0L) main.postDelayed(rotateRunnable, delay);
     }
 
-    private void advanceWallpaper() {
+    private void stepWallpaper(int dir) {
+        stepWallpaperSilent(dir);
+        Toast.makeText(this, currentSceneName(), Toast.LENGTH_SHORT).show();
+    }
+
+    private void stepWallpaperSilent(int dir) {
         int src = prefs.wallSource();
-        if (src == Prefs.SRC_DEPTH) {
-            prefs.setDepthScene((prefs.depthScene() + 1) % DepthScenes.NAMES.length);
+        if (src == Prefs.SRC_DAILY_UHD) {
+            prefs.setDailyIndex(Math.floorMod(prefs.dailyIndex() + dir, 14));
+        } else if (src == Prefs.SRC_DEPTH) {
+            prefs.setDepthScene(Math.floorMod(prefs.depthScene() + dir, DepthScenes.NAMES.length));
         } else if (src == Prefs.SRC_THEMES) {
-            prefs.setTheme((prefs.theme() + 1) % Wallpapers.THEMES.length);
+            prefs.setTheme(Math.floorMod(prefs.theme() + dir, Wallpapers.THEMES.length));
         } else if (src == Prefs.SRC_PHOTOS) {
-            prefs.setPhotoIndex(prefs.photoIndex() + 1);
+            prefs.setPhotoIndex(prefs.photoIndex() + dir);
         }
         loadWallpaper(true);
     }
 
+    private String currentSourceName() {
+        return SOURCE_NAMES[Math.floorMod(prefs.wallSource(), SOURCE_NAMES.length)];
+    }
+
     private String currentSceneName() {
         int src = prefs.wallSource();
+        if (src == Prefs.SRC_DAILY_UHD) return OnlineWallpapers.currentTitle();
         if (src == Prefs.SRC_DEPTH) return DepthScenes.nameOf(prefs.depthScene());
         if (src == Prefs.SRC_THEMES) return Wallpapers.THEMES[Math.floorMod(prefs.theme(), Wallpapers.THEMES.length)].name;
-        if (src == Prefs.SRC_DAYLIGHT) return "Daylight Sky";
         return "My Photos";
     }
 
@@ -1540,10 +1550,12 @@ public class MainActivity extends Activity implements Overlay.Host {
         List<TvInputs.Input> inputs = TvInputs.list(this);
         NowPlayingService.Track track = NowPlayingService.queryActive(this);
         String dimLbl = DIMMER_LABELS[Math.floorMod(prefs.dimmerLevel(), DIMMER_LABELS.length)];
+        String finishLbl = MechanicalWatchView.FINISH_NAMES[
+                Math.floorMod(prefs.watchFinish(), MechanicalWatchView.FINISH_NAMES.length)];
 
         ControlCenter cc = new ControlCenter(
-                this, backdrop, status, sleepLabel(), dimLbl, currentSceneName(),
-                prefs.depthMask(), inputs, track,
+                this, backdrop, status, sleepLabel(), dimLbl, currentSourceName(),
+                currentSceneName(), prefs.depthMask(), finishLbl, inputs, track,
                 new ControlCenter.Callbacks() {
                     @Override
                     public void onSwitchInput(TvInputs.Input input) {
@@ -1567,8 +1579,16 @@ public class MainActivity extends Activity implements Overlay.Host {
 
                     @Override
                     public void onNextWallpaper() {
-                        advanceWallpaper();
-                        Toast.makeText(MainActivity.this, currentSceneName(), Toast.LENGTH_SHORT).show();
+                        stepWallpaper(1);
+                    }
+
+                    @Override
+                    public void onCycleWallSource() {
+                        int next = (prefs.wallSource() + 1) % SOURCE_NAMES.length;
+                        prefs.setWallSource(next);
+                        loadWallpaper(true);
+                        scheduleRotation();
+                        Toast.makeText(MainActivity.this, "Wallpaper: " + SOURCE_NAMES[next], Toast.LENGTH_SHORT).show();
                     }
 
                     @Override
@@ -1580,8 +1600,17 @@ public class MainActivity extends Activity implements Overlay.Host {
                     }
 
                     @Override
-                    public void onPreviewScreensaver() {
-                        showSaver();
+                    public void onLaunchWatchScreensaver() {
+                        showWatchSaverNow();
+                    }
+
+                    @Override
+                    public void onCycleWatchFinish() {
+                        int next = (prefs.watchFinish() + 1) % MechanicalWatchView.FINISH_NAMES.length;
+                        prefs.setWatchFinish(next);
+                        Toast.makeText(MainActivity.this,
+                                "Watch: " + MechanicalWatchView.FINISH_NAMES[next], Toast.LENGTH_SHORT).show();
+                        showWatchSaverNow();
                     }
 
                     @Override
@@ -1672,10 +1701,51 @@ public class MainActivity extends Activity implements Overlay.Host {
 
         ArrayList<SettingsSheet.Setting> s = new ArrayList<>();
 
-        s.add(SettingsSheet.Setting.section("Layered Depth Wallpaper & Clock"));
+        s.add(SettingsSheet.Setting.section("3D Mechanical Watch & Screensaver"));
+        s.add(new SettingsSheet.Setting("Screensaver Style",
+                new String[]{"3D Mechanical Watch", "Depth Aerial", "OLED Drift Clock", "Ambient Pan"},
+                Math.floorMod(prefs.saverStyle(), 4),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setSaverStyle(i);
+                    }
+                }));
+        s.add(new SettingsSheet.Setting("3D Watch Finish",
+                MechanicalWatchView.FINISH_NAMES,
+                Math.floorMod(prefs.watchFinish(), MechanicalWatchView.FINISH_NAMES.length),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setWatchFinish(i);
+                    }
+                }));
+        s.add(new SettingsSheet.Setting("Screensaver Idle Delay",
+                new String[]{"Never", "2 min", "5 min", "10 min", "15 min", "30 min"},
+                indexOf(saverVals, prefs.saverMin()),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setSaverMin(saverVals[i]);
+                    }
+                }));
+        s.add(SettingsSheet.Setting.action("Launch 3D Watch Screensaver Now", new Runnable() {
+            @Override
+            public void run() {
+                if (!stack.isEmpty()) {
+                    stack.get(stack.size() - 1).overlay.close(new Runnable() {
+                        @Override
+                        public void run() {
+                            showSaver(prefs.saverStyle());
+                        }
+                    });
+                }
+            }
+        }));
+
+        s.add(SettingsSheet.Setting.section("Aesthetic Wallpapers & Layered Clock"));
         s.add(new SettingsSheet.Setting("Wallpaper Source",
-                new String[]{"Depth Scenes", "Classic Themes", "Daylight Sky", "My Photos"},
-                prefs.wallSource(),
+                SOURCE_NAMES, Math.floorMod(prefs.wallSource(), SOURCE_NAMES.length),
                 new SettingsSheet.OnChange() {
                     @Override
                     public void onChange(int i) {
@@ -1684,7 +1754,13 @@ public class MainActivity extends Activity implements Overlay.Host {
                         scheduleRotation();
                     }
                 }));
-        s.add(new SettingsSheet.Setting("Depth Scene (8 layered scenes)",
+        s.add(SettingsSheet.Setting.action("Next Wallpaper Photo / Scene", new Runnable() {
+            @Override
+            public void run() {
+                stepWallpaper(1);
+            }
+        }));
+        s.add(new SettingsSheet.Setting("Studio Depth Scene (8 fBm Artworks)",
                 DepthScenes.NAMES, Math.floorMod(prefs.depthScene(), DepthScenes.NAMES.length),
                 new SettingsSheet.OnChange() {
                     @Override
@@ -1694,7 +1770,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                         loadWallpaper(true);
                     }
                 }));
-        s.add(new SettingsSheet.Setting("Classic Theme",
+        s.add(new SettingsSheet.Setting("Velvet Gradient Theme",
                 themeNames, Math.floorMod(prefs.theme(), themeNames.length),
                 new SettingsSheet.OnChange() {
                     @Override
@@ -1703,7 +1779,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                         if (prefs.wallSource() == Prefs.SRC_THEMES) loadWallpaper(true);
                     }
                 }));
-        s.add(new SettingsSheet.Setting("Depth Clouds & Peaks over Clock",
+        s.add(new SettingsSheet.Setting("Depth Occlusion & Clouds over Clock",
                 onOff, prefs.depthMask() ? 0 : 1,
                 new SettingsSheet.OnChange() {
                     @Override
@@ -1803,7 +1879,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                     }
                 }));
 
-        s.add(SettingsSheet.Setting.section("Weather, Top Shelf & Display"));
+        s.add(SettingsSheet.Setting.section("Weather, Top Shelf & System"));
         s.add(new SettingsSheet.Setting("Live Weather",
                 onOff, prefs.weatherOn() ? 0 : 1,
                 new SettingsSheet.OnChange() {
@@ -1820,8 +1896,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                     public void onChange(int i) {
                         prefs.setCityIndex(i);
                         refreshWeather(true);
-                        if (prefs.wallSource() == Prefs.SRC_DAYLIGHT
-                                || (prefs.wallSource() == Prefs.SRC_DEPTH && prefs.depthScene() == 0)) {
+                        if (prefs.wallSource() == Prefs.SRC_DEPTH && prefs.depthScene() == 0) {
                             loadWallpaper(true);
                         }
                     }
@@ -1845,26 +1920,6 @@ public class MainActivity extends Activity implements Overlay.Host {
                         applyDimmer();
                     }
                 }));
-
-        s.add(SettingsSheet.Setting.section("Screensaver & System"));
-        s.add(new SettingsSheet.Setting("Screensaver After",
-                new String[]{"Never", "2 min", "5 min", "10 min", "15 min", "30 min"},
-                indexOf(saverVals, prefs.saverMin()),
-                new SettingsSheet.OnChange() {
-                    @Override
-                    public void onChange(int i) {
-                        prefs.setSaverMin(saverVals[i]);
-                    }
-                }));
-        s.add(new SettingsSheet.Setting("Screensaver Style",
-                new String[]{"Depth Aerial", "OLED Drift Clock", "Ambient Pan"},
-                Math.floorMod(prefs.saverStyle(), 3),
-                new SettingsSheet.OnChange() {
-                    @Override
-                    public void onChange(int i) {
-                        prefs.setSaverStyle(i);
-                    }
-                }));
         s.add(new SettingsSheet.Setting("Show Hidden Apps in All Apps",
                 onOff, prefs.showHidden() ? 0 : 1,
                 new SettingsSheet.OnChange() {
@@ -1873,19 +1928,6 @@ public class MainActivity extends Activity implements Overlay.Host {
                         prefs.setShowHidden(i == 0);
                     }
                 }));
-        s.add(SettingsSheet.Setting.action("Preview Depth Screensaver", new Runnable() {
-            @Override
-            public void run() {
-                if (!stack.isEmpty()) {
-                    stack.get(stack.size() - 1).overlay.close(new Runnable() {
-                        @Override
-                        public void run() {
-                            showSaver();
-                        }
-                    });
-                }
-            }
-        }));
         s.add(SettingsSheet.Setting.action("Reset Dock, Hidden & Boot App", new Runnable() {
             @Override
             public void run() {
@@ -1904,7 +1946,7 @@ public class MainActivity extends Activity implements Overlay.Host {
 
         int photos = Wallpapers.photoFiles(this).length;
         SettingsSheet sheet = new SettingsSheet(this, backdrop,
-                "Settings   \u00B7   M3   \u00B7   " + photos + " custom photo" + (photos == 1 ? "" : "s"), s);
+                "Settings   \u00B7   M4   \u00B7   " + photos + " local photo" + (photos == 1 ? "" : "s"), s);
         pushOverlay(sheet, pillSettings);
     }
 
