@@ -17,10 +17,10 @@ import java.util.Comparator;
 
 /**
  * Unified 1280x720 wallpaper engine supporting:
- *   0 = Daily UHD Photos (real curated landscape photography + automatic Sky Depth Mask)
- *   1 = Studio Depth Art (8 cinema-grade fBm fractal/aurora/cloud scenes)
- *   2 = Classic Themes   (smooth mesh-like dark gradients)
- *   3 = My Photos        (your own adb-pushed wallpapers + automatic Sky Depth Mask)
+ *   0 = Dynamic Layered Worlds (8 purpose-built sci-fi/depth reactive worlds!)
+ *   1 = Curated UHD Depth Photos (12 hand-picked dark/dramatic UHD photographs + sky cutout)
+ *   2 = Bing Daily UHD Archive
+ *   3 = My Photos (local folder + automatic sky cutout)
  */
 final class Wallpapers {
 
@@ -34,90 +34,25 @@ final class Wallpapers {
         final Bitmap blur;
         final Bitmap fg;
         final Bitmap clouds;
+        final int accentPrimary;
+        final int accentSecondary;
+        final int dynamicFx;
+        final boolean reactsToFocusApp;
 
-        Rendered(Bitmap wall, Bitmap blur, Bitmap fg, Bitmap clouds) {
+        Rendered(Bitmap wall, Bitmap blur, Bitmap fg, Bitmap clouds,
+                 int accentPrimary, int accentSecondary, int dynamicFx, boolean reactsToFocusApp) {
             this.wall = wall;
             this.blur = blur;
             this.fg = fg;
             this.clouds = clouds;
+            this.accentPrimary = accentPrimary;
+            this.accentSecondary = accentSecondary;
+            this.dynamicFx = dynamicFx;
+            this.reactsToFocusApp = reactsToFocusApp;
         }
     }
 
     private Wallpapers() {
-    }
-
-    static final class Blob {
-        final float x, y, r, a;
-        final int rgb;
-
-        Blob(float x, float y, float r, int rgb, float a) {
-            this.x = x;
-            this.y = y;
-            this.r = r;
-            this.rgb = rgb;
-            this.a = a;
-        }
-    }
-
-    static final class Theme {
-        final String name;
-        final int top, mid, bottom;
-        final Blob[] blobs;
-
-        Theme(String name, int top, int mid, int bottom, Blob... blobs) {
-            this.name = name;
-            this.top = top;
-            this.mid = mid;
-            this.bottom = bottom;
-            this.blobs = blobs;
-        }
-    }
-
-    static final Theme[] THEMES = {
-            new Theme("Midnight Velvet", 0xFF070B1E, 0xFF171E4A, 0xFF04050C,
-                    new Blob(0.76f, 0.20f, 0.58f, 0x6250FF, 0.52f),
-                    new Blob(0.20f, 0.62f, 0.62f, 0x1E88E5, 0.34f),
-                    new Blob(0.58f, 0.96f, 0.52f, 0x8E5CF6, 0.30f)),
-            new Theme("Emerald Mist", 0xFF031218, 0xFF0A3739, 0xFF02080C,
-                    new Blob(0.26f, 0.22f, 0.60f, 0x00E5A0, 0.36f),
-                    new Blob(0.80f, 0.34f, 0.56f, 0x00B8FF, 0.34f),
-                    new Blob(0.52f, 0.95f, 0.52f, 0x9C5CFF, 0.26f)),
-            new Theme("Crimson Ember", 0xFF180920, 0xFF561D46, 0xFF10060F,
-                    new Blob(0.74f, 0.26f, 0.62f, 0xFF7B47, 0.48f),
-                    new Blob(0.20f, 0.36f, 0.52f, 0xFF3E80, 0.38f),
-                    new Blob(0.50f, 1.00f, 0.72f, 0xFFB347, 0.24f)),
-            new Theme("Deep Pacific", 0xFF021422, 0xFF094266, 0xFF02070E,
-                    new Blob(0.30f, 0.24f, 0.62f, 0x29B6F6, 0.38f),
-                    new Blob(0.84f, 0.50f, 0.52f, 0x26C6DA, 0.30f),
-                    new Blob(0.45f, 1.00f, 0.62f, 0x3949AB, 0.34f)),
-            new Theme("Obsidian Gold", 0xFF0D0E12, 0xFF21242C, 0xFF060608,
-                    new Blob(0.72f, 0.22f, 0.58f, 0xD4A853, 0.22f),
-                    new Blob(0.22f, 0.70f, 0.52f, 0x8F9BB3, 0.16f)),
-    };
-
-    static Bitmap generate(int index, int w, int h) {
-        Theme t = THEMES[Math.floorMod(index, THEMES.length)];
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
-        Paint p = new Paint();
-        p.setDither(true);
-
-        p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{t.top, t.mid, t.bottom}, new float[]{0f, 0.55f, 1f},
-                Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, w, h, p);
-
-        for (Blob b : t.blobs) {
-            int center = (b.rgb & 0x00FFFFFF) | (((int) (b.a * 255f)) << 24);
-            int edge = b.rgb & 0x00FFFFFF;
-            p.setShader(new RadialGradient(b.x * w, b.y * h, b.r * w,
-                    new int[]{center, edge}, null, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
-        }
-
-        p.setShader(null);
-        finish(bmp, 0x9E3779B1 ^ (index * 7919), true);
-        return bmp;
     }
 
     static void finish(Bitmap bmp, int seed, boolean dither) {
@@ -127,11 +62,11 @@ final class Wallpapers {
         Paint p = new Paint();
         p.setDither(true);
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x38000000, 0x08000000, 0x00000000, 0x22000000, 0x6E000000},
-                new float[]{0f, 0.20f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x32000000, 0x06000000, 0x00000000, 0x22000000, 0x74000000},
+                new float[]{0f, 0.18f, 0.44f, 0.72f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.76f,
-                new int[]{0x00000000, 0x00000000, 0x44000000}, new float[]{0f, 0.62f, 1f},
+                new int[]{0x00000000, 0x00000000, 0x42000000}, new float[]{0f, 0.62f, 1f},
                 Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         if (dither) dither(bmp, seed);
@@ -240,23 +175,26 @@ final class Wallpapers {
         int src = prefs.wallSource();
         boolean depthMask = prefs.depthMask();
 
-        if (src == Prefs.SRC_DAILY_UHD) {
-            Bitmap photo = OnlineWallpapers.loadDaily(c, prefs.dailyIndex(), w, h);
+        if (src == Prefs.SRC_CURATED_UHD) {
+            Bitmap photo = OnlineWallpapers.loadCurated(c, prefs.curatedIndex(), w, h);
             if (photo != null) {
                 Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(photo) : null;
                 Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
-                return new Rendered(photo, blur(photo), fg, mist);
+                return new Rendered(photo, blur(photo), fg, mist,
+                        OnlineWallpapers.lastAccentPrimary(), OnlineWallpapers.lastAccentSecondary(),
+                        DepthScenes.FX_NONE, false);
             }
-            // Offline fallback: seamlessly render Studio Depth Art
-            DepthScenes.Bundle b = DepthScenes.generate(
-                    prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
-            return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds);
         }
 
-        if (src == Prefs.SRC_DEPTH) {
-            DepthScenes.Bundle b = DepthScenes.generate(
-                    prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
-            return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds);
+        if (src == Prefs.SRC_DAILY_BING) {
+            Bitmap photo = OnlineWallpapers.loadDailyBing(c, prefs.dailyIndex(), w, h);
+            if (photo != null) {
+                Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(photo) : null;
+                Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
+                return new Rendered(photo, blur(photo), fg, mist,
+                        OnlineWallpapers.lastAccentPrimary(), OnlineWallpapers.lastAccentSecondary(),
+                        DepthScenes.FX_NONE, false);
+            }
         }
 
         if (src == Prefs.SRC_PHOTOS) {
@@ -267,13 +205,17 @@ final class Wallpapers {
                 if (bg != null) {
                     Bitmap fg = depthMask ? OnlineWallpapers.extractDepthForeground(bg) : null;
                     Bitmap mist = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
-                    return new Rendered(bg, blur(bg), fg, mist);
+                    int avg = CardArt.averageColor(bg);
+                    return new Rendered(bg, blur(bg), fg, mist, 0xFFEAF4FF, avg,
+                            DepthScenes.FX_NONE, true);
                 }
             }
         }
 
-        Bitmap bg = generate(prefs.theme(), w, h);
-        Bitmap clouds = depthMask ? DepthScenes.generatePhotoMist(w, h) : null;
-        return new Rendered(bg, blur(bg), null, clouds);
+        // Default & offline fallback: 8 Insane Purpose-Built Dynamic Layered Worlds!
+        DepthScenes.Bundle b = DepthScenes.generate(
+                prefs.depthScene(), w, h, Calendar.getInstance(), lat, lon, depthMask, weatherCloudPct);
+        return new Rendered(b.bg, blur(b.bg), b.fg, b.clouds,
+                b.accentPrimary, b.accentSecondary, b.dynamicFx, b.reactsToFocusApp);
     }
 }

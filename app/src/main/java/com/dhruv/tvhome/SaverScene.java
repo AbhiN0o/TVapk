@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Shader;
@@ -20,12 +19,11 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 5-mode screensaver shared by in-launcher idle and Android Daydream (ClockDream):
- *   0 = 3D Living Installations (Ferrolic / Planétarium / Fluid Dreams / Zen Rain / QLOCKTWO)
+ * 4-mode screensaver shared by in-launcher idle and Android Daydream (ClockDream):
+ *   0 = 3D Living Installations (Solar Chronometer / Chain Reaction / Black Hole / Eldritch Rings)
  *   1 = Depth Aerial            (wallpaper + giant translucent clock + peaks + drifting clouds)
  *   2 = 3D Tourbillon Watch     (mechanical watch caliber)
  *   3 = OLED Drift Clock        (pure black burn-in-safe wandering thin clock)
- *   4 = Ambient Pan             (slow Ken Burns dimmed wallpaper + drifting clock)
  */
 final class SaverScene extends FrameLayout {
 
@@ -59,11 +57,8 @@ final class SaverScene extends FrameLayout {
         }
     }
 
-    void setArtChangeListener(ArtChangeListener l) {
-        this.artListener = l;
-    }
+    void setArtChangeListener(ArtChangeListener l) { this.artListener = l; }
 
-    /** Left/Right cycles the 5 Living Installations live; Up/Down switches gallery mood. */
     boolean handleSaverKey(int keyCode) {
         if (livingArt == null) return false;
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -102,7 +97,6 @@ final class SaverScene extends FrameLayout {
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final Paint datePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private final Matrix matrix = new Matrix();
         private final Rect dst = new Rect();
         private final Spring driftX;
         private final Spring driftY;
@@ -141,9 +135,7 @@ final class SaverScene extends FrameLayout {
             datePaint.setAlpha(190);
             Spring.Listener inval = new Spring.Listener() {
                 @Override
-                public void onSpring(float value) {
-                    invalidate();
-                }
+                public void onSpring(float value) { invalidate(); }
             };
             driftX = new Spring(6f, 1f, 0.3f, inval);
             driftY = new Spring(6f, 1f, 0.3f, inval);
@@ -164,9 +156,7 @@ final class SaverScene extends FrameLayout {
             refreshText();
             moveDrift(false);
             scheduleMinute();
-            if (style == Prefs.SAVER_DEPTH_AERIAL || style == Prefs.SAVER_AMBIENT_PAN) {
-                handler.postDelayed(frame, 66);
-            }
+            if (style == Prefs.SAVER_DEPTH_AERIAL) handler.postDelayed(frame, 66);
         }
 
         void stop() {
@@ -210,13 +200,8 @@ final class SaverScene extends FrameLayout {
             long minute = System.currentTimeMillis() / 60000L;
             float tx = (float) Math.cos(minute * 0.9) * Ui.uf(style == Prefs.SAVER_DEPTH_AERIAL ? 90f : 230f);
             float ty = (float) Math.sin(minute * 1.3) * Ui.uf(style == Prefs.SAVER_DEPTH_AERIAL ? 22f : 110f);
-            if (animate) {
-                driftX.animateTo(tx);
-                driftY.animateTo(ty);
-            } else {
-                driftX.set(tx);
-                driftY.set(ty);
-            }
+            if (animate) { driftX.animateTo(tx); driftY.animateTo(ty); }
+            else { driftX.set(tx); driftY.set(ty); }
         }
 
         @Override
@@ -260,21 +245,6 @@ final class SaverScene extends FrameLayout {
                 }
                 canvas.drawColor(0x28000000);
                 return;
-            }
-
-            if (style == Prefs.SAVER_AMBIENT_PAN && wallpaper != null) {
-                float t = ((System.currentTimeMillis() - startMs) % 180000L) / 180000f;
-                float pp = t < 0.5f ? t * 2f : (1f - t) * 2f;
-                float scale = Math.max(w / (float) wallpaper.getWidth(), h / (float) wallpaper.getHeight()) * (1.10f + 0.10f * pp);
-                float sw = wallpaper.getWidth() * scale;
-                float sh = wallpaper.getHeight() * scale;
-                float tx = -(sw - w) * (0.5f + 0.4f * (pp - 0.5f));
-                float ty = -(sh - h) * (0.5f - 0.4f * (pp - 0.5f));
-                matrix.setScale(scale, scale);
-                matrix.postTranslate(tx, ty);
-                bmpPaint.setAlpha(255);
-                canvas.drawBitmap(wallpaper, matrix, bmpPaint);
-                canvas.drawColor(0xB8000000);
             }
             float cx = w / 2f + driftX.value;
             float cy = h / 2f + driftY.value;

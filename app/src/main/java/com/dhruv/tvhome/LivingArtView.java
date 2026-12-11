@@ -8,7 +8,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.text.format.DateFormat;
@@ -22,52 +21,49 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Five museum-grade, real-world-inspired 3D Living Time Installations (soothing & mesmerizing):
+ * Four continuous, high-res 60fps Fictional & Kinetic 3D Screensavers — every single one
+ * built with constant layered motion AND unmistakable Hour / Minute / Second readability:
  *
- *   0. FERROLIC MAGNETIC FLUID (inspired by Zelf Koelman's $8,500 NASA-ferrofluid clock):
- *      Real-time implicit metaball field with 3D liquid specular lighting. Glossy magnetic
- *      ferrofluid detaches from a rippling pool, fuses with sticky surface tension into living
- *      time numerals, and pulses gently with each second.
+ *   0. SOLAR SYSTEM CHRONOMETER (Upgraded Midnight Planétarium):
+ *      - Inner Golden Sunbeam & 12/3/6/9 dial = EXACT HOUR
+ *      - Middle Cyan Orbital Arc & Earth+Moon = EXACT MINUTE
+ *      - Outer Shooting Star Comet lighting 60 celestial notches = EXACT SECOND
+ *      - Plus Saturn with 3D depth-sorted rings, Mars, Jupiter & clean HH:MM:SS HUD!
  *
- *   1. MIDNIGHT PLANETARIUM (inspired by Van Cleef & Arpels' $245,000 Poetic Complication):
- *      Sparkling aventurine cosmos in true 3D tilted perspective with a golden Sun, 6 gemstone
- *      planets (Earth + Moon, Saturn with depth-sorted 3D rings), constellations, and a Golden
- *      Shooting Star with a stardust comet tail orbiting every 60 seconds.
+ *   1. CHRONO CHAIN REACTION (Perpetual Kinetic Marble & Domino Machine):
+ *      - Archimedes spiral lift -> 3 glowing chime rails with shockwave bumpers ->
+ *        360° gravity loop -> 12 cascading energy dominoes -> spring catapult -> repeat!
+ *      - Continuous chain reaction synchronized to every passing second + HH:MM:SS display.
  *
- *   2. FLUID DREAMS (inspired by Refik Anadol's MoMA & MicroLED Fluid Data Sculptures):
- *      240 bioluminescent silk particle streams flowing through a 3D curl-noise turbulent field
- *      around a floating translucent Liquid Glass time monolith.
+ *   2. GARGANTUA BLACK HOLE VORTEX (Interstellar Sci-Fi):
+ *      - Gravitational Einstein lensing halos, Doppler-beamed accretion disk, 160 Keplerian
+ *        spiraling plasma particles falling into the Event Horizon, pulsing relativistic jets,
+ *        60-second Photon Ring progress sweep & sleek sci-fi HH:MM:SS HUD.
  *
- *   3. ZEN RAINDROP POND (inspired by Japanese Suikinkutsu gardens & teamLab):
- *      Moonlit obsidian water mirror where a glowing drop strikes EVERY exact second, sending
- *      expanding caustic light ripples across smooth river stones and submerged glass numerals.
+ *   3. ASTRAL ELDRITCH CHRONO-RINGS (Doctor Strange Arcane Mandalas):
+ *      - Interlocking 3D counter-rotating golden & cyan sacred-geometry spell circles,
+ *        cascading spark arcs on every second, and clear H / M / S arcane rune pointers.
  *
- *   4. QLOCKTWO MONOLITH (inspired by Biegert & Funk's $43,500 German architectural wall clock):
- *      Floating 3D brushed-metal slab with an 11x10 laser-cut letter grid telling time poetically
- *      in warm volumetric light, 4 corner minute jewels, and a slow diagonal light caustic.
- *
- * Left/Right cycles installations live; Up/Down switches museum gallery palettes.
+ * Left/Right switches installations live; Up/Down switches lighting moods; OK/Back exits.
  */
 final class LivingArtView extends FrameLayout implements Choreographer.FrameCallback {
 
-    static final int MODE_FERROLIC = 0;
-    static final int MODE_PLANETARIUM = 1;
-    static final int MODE_FLUID_DREAMS = 2;
-    static final int MODE_ZEN_RAIN = 3;
-    static final int MODE_QLOCKTWO = 4;
+    static final int MODE_SOLAR_CHRONO = 0;
+    static final int MODE_CHAIN_REACTION = 1;
+    static final int MODE_BLACK_HOLE = 2;
+    static final int MODE_ELDRITCH_RINGS = 3;
 
     static final String[] MODE_NAMES = {
-            "Ferrolic Magnetic Fluid",
-            "Midnight Plan\u00E9tarium",
-            "Refik Anadol Fluid Dreams",
-            "Zen Raindrop Mirror",
-            "QLOCKTWO Word Monolith"
+            "Solar System Chronometer",
+            "Chrono Chain Reaction",
+            "Gargantua Black Hole",
+            "Astral Eldritch Rings"
     };
 
     static final String[] GALLERY_NAMES = {
-            "Obsidian Gallery",
-            "Warm Amber & Bronze",
-            "Nordic Sapphire"
+            "Cosmic Obsidian",
+            "Molten Gold & Ember",
+            "Cyber Cyan & Violet"
     };
 
     private int mode;
@@ -86,7 +82,7 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         super(c);
         this.mode = Math.floorMod(mode, MODE_NAMES.length);
         this.gallery = Math.floorMod(gallery, GALLERY_NAMES.length);
-        setBackgroundColor(0xFF04060A);
+        setBackgroundColor(0xFF020409);
         setClipChildren(false);
 
         stage = new StageView(c);
@@ -122,7 +118,7 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         if (running) return;
         running = true;
         startNanos = System.nanoTime();
-        showBanner(MODE_NAMES[mode] + "   \u00B7   \u2190/\u2192 Switch Art   \u00B7   \u2191/\u2193 Mood");
+        showBanner(MODE_NAMES[mode] + "   \u00B7   \u2190/\u2192 Switch   \u00B7   \u2191/\u2193 Mood");
         Choreographer.getInstance().postFrameCallback(this);
     }
 
@@ -143,42 +139,45 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         if (!running) return;
         double elapsed = (frameTimeNanos - startNanos) / 1_000_000_000.0;
 
-        // Subtle meditative 3D gallery parallax (disabled on full-bleed fluid/rain for crisp edges)
-        if (mode == MODE_QLOCKTWO || mode == MODE_PLANETARIUM) {
-            stage.setRotationY((float) (Math.sin(elapsed * 0.21) * 5.2));
-            stage.setRotationX((float) (Math.cos(elapsed * 0.16) * 3.8));
-        } else {
-            stage.setRotationY(0f);
-            stage.setRotationX(0f);
-        }
+        // Subtle 3D gyroscopic breathing perspective
+        float rY = (float) (Math.sin(elapsed * 0.22) * (mode == MODE_CHAIN_REACTION ? 3.2 : 5.5));
+        float rX = (float) (Math.cos(elapsed * 0.17) * (mode == MODE_CHAIN_REACTION ? 2.4 : 4.0));
+        stage.setRotationY(rY);
+        stage.setRotationX(rX);
 
         stage.tick(elapsed);
         hud.tick();
         Choreographer.getInstance().postFrameCallback(this);
     }
 
-    // ================================================================== Quiet Corner HUD & Switch Pill
+    // ================================================================== Clean HH:MM:SS HUD + Switch Pill
 
     private final class HudView extends View {
         private final Paint timePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        private final Paint secPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final Paint datePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final Paint pillBg = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint pillRim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint pillText = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final RectF pillRect = new RectF();
 
-        private long lastMin = -1;
-        private String timeStr = "";
+        private long lastSec = -1;
+        private String hmStr = "";
+        private String secStr = "";
         private String dateStr = "";
 
         HudView(Context c) {
             super(c);
             timePaint.setTypeface(Fonts.light());
-            timePaint.setTextSize(Ui.uf(72f));
-            timePaint.setColor(0xE0FFFFFF);
+            timePaint.setTextSize(Ui.uf(74f));
+            timePaint.setColor(0xEEFFFFFF);
+
+            secPaint.setTypeface(Fonts.semibold());
+            secPaint.setTextSize(Ui.uf(30f));
+            secPaint.setColor(0xB898C8FF);
 
             datePaint.setTypeface(Fonts.regular());
-            datePaint.setTextSize(Ui.uf(20f));
+            datePaint.setTextSize(Ui.uf(19f));
             datePaint.setLetterSpacing(0.14f);
             datePaint.setColor(0x88FFFFFF);
 
@@ -187,64 +186,55 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
             pillText.setTypeface(Fonts.semibold());
             pillText.setTextSize(Ui.uf(22f));
             pillText.setTextAlign(Paint.Align.CENTER);
-            refreshMin();
+            refreshSec();
         }
 
         void tick() {
-            refreshMin();
+            boolean needInval = refreshSec();
             long rem = toastUntilMs - System.currentTimeMillis();
             if (rem > 0) {
                 float target = rem < 500 ? rem / 500f : 1f;
                 if (Math.abs(target - toastAlpha) > 0.01f) {
                     toastAlpha = target;
-                    invalidate();
+                    needInval = true;
                 }
             } else if (toastAlpha > 0f) {
                 toastAlpha = 0f;
-                invalidate();
+                needInval = true;
             }
+            if (needInval) invalidate();
         }
 
-        private void refreshMin() {
-            long m = System.currentTimeMillis() / 60000L;
-            if (m == lastMin) return;
-            lastMin = m;
+        private boolean refreshSec() {
+            long s = System.currentTimeMillis() / 1000L;
+            if (s == lastSec) return false;
+            lastSec = s;
             Date now = new Date();
             boolean h24 = DateFormat.is24HourFormat(getContext());
-            timeStr = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now);
+            hmStr = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(now);
+            secStr = new SimpleDateFormat(":ss", Locale.getDefault()).format(now);
             dateStr = new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now).toUpperCase(Locale.getDefault());
-            invalidate();
+            return true;
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             int w = getWidth();
             int h = getHeight();
-            float padX = Ui.uf(68f);
-            float botY = h - Ui.uf(54f);
+            float padX = Ui.uf(66f);
+            float botY = h - Ui.uf(52f);
 
-            // Only show corner digital time on modes that don't already have huge central numerals
-            boolean showCornerTime = (mode == MODE_PLANETARIUM);
-            boolean lightBg = (mode == MODE_FERROLIC && gallery != 0);
-            int subCol = lightBg ? 0x80181C24 : 0x88FFFFFF;
+            // Crisp live HH:MM:SS readout bottom-left so time is ALWAYS unmistakable at a glance!
+            float hmW = timePaint.measureText(hmStr);
+            canvas.drawText(hmStr, padX, botY - Ui.uf(28f), timePaint);
+            canvas.drawText(secStr, padX + hmW + Ui.uf(4f), botY - Ui.uf(32f), secPaint);
+            canvas.drawText(dateStr, padX + Ui.uf(4f), botY, datePaint);
 
-            if (showCornerTime) {
-                timePaint.setColor(0xDCFFFFFF);
-                canvas.drawText(timeStr, padX, botY - Ui.uf(30f), timePaint);
-                datePaint.setColor(0x88C8D8F0);
-                canvas.drawText(dateStr, padX + Ui.uf(4f), botY, datePaint);
-            } else {
-                datePaint.setColor(subCol);
-                canvas.drawText(dateStr, padX, botY, datePaint);
-            }
-
-            // Quiet installation signature bottom-right
-            datePaint.setColor(subCol);
+            // Quiet signature bottom-right
             String cap = MODE_NAMES[mode].toUpperCase(Locale.getDefault());
             float cw = datePaint.measureText(cap);
             canvas.drawText(cap, w - padX - cw, botY, datePaint);
 
-            // Temporary frosted pill when switching installations
             if (toastAlpha > 0.01f && !toastLabel.isEmpty()) {
                 float tw = pillText.measureText(toastLabel);
                 float pw = tw + Ui.uf(64f);
@@ -263,7 +253,7 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         }
     }
 
-    // ================================================================== The 5 Installations Engine
+    // ================================================================== Main 3D Stage Renderer
 
     private final class StageView extends View {
 
@@ -271,63 +261,55 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         private final Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-        private final Rect dstRect = new Rect();
         private final RectF rectF = new RectF();
         private final Path path = new Path();
         private final Calendar cal = Calendar.getInstance();
 
         private double elapsedSec;
-        private double lastFrameSec;
         private int lastW, lastH;
-
-        // ---- 0. FERROLIC METABALL ENGINE (160x90 scalar field -> silky 60fps!) ----
-        private static final int FW = 160;
-        private static final int FH = 90;
-        private static final int MAX_BLOBS = 76;
-        private Bitmap ferroBmp;
-        private int[] ferroPx;
-        private float[] ferroField;
-        private final float[] blobX = new float[MAX_BLOBS];
-        private final float[] blobY = new float[MAX_BLOBS];
-        private final float[] blobTx = new float[MAX_BLOBS];
-        private final float[] blobTy = new float[MAX_BLOBS];
-        private final float[] blobR = new float[MAX_BLOBS];
-        private int activeBlobs = 0;
-        private String lastFerroTime = "";
-        private boolean ferroInitialized;
-
-        // ---- 1. MIDNIGHT PLANETARIUM ----
         private Bitmap cosmosBgBmp;
 
-        // ---- 2. REFIK ANADOL FLUID DREAMS (240 curl-noise silky ribbons) ----
-        private static final int PCOUNT = 220;
-        private static final int TRAIL_LEN = 7;
-        private final float[] px = new float[PCOUNT];
-        private final float[] py = new float[PCOUNT];
-        private final float[] pAge = new float[PCOUNT];
-        private final float[] pMaxAge = new float[PCOUNT];
-        private final float[] pHue = new float[PCOUNT];
-        private final float[][] pTrailX = new float[PCOUNT][TRAIL_LEN];
-        private final float[][] pTrailY = new float[PCOUNT][TRAIL_LEN];
-        private boolean fluidInit;
+        // ---- Gargantua Black Hole Vortex (160 Keplerian plasma particles!) ----
+        private static final int BH_PARTICLES = 160;
+        private final float[] bhOrbit = new float[BH_PARTICLES];
+        private final float[] bhAngle = new float[BH_PARTICLES];
+        private final float[] bhSpeed = new float[BH_PARTICLES];
+        private final float[] bhSize = new float[BH_PARTICLES];
+        private final float[] bhLayer = new float[BH_PARTICLES];
 
-        // ---- 3. ZEN RAINDROP MIRROR ----
-        private static final int MAX_RIPPLES = 12;
-        private final float[] ripX = new float[MAX_RIPPLES];
-        private final float[] ripY = new float[MAX_RIPPLES];
-        private final long[] ripStartMs = new long[MAX_RIPPLES];
-        private int ripNext = 0;
-        private long lastDropSec = -1;
-        private Bitmap pondBaseBmp;
-
-        // ---- 4. QLOCKTWO MONOLITH ----
-        private Bitmap qlockSlabBmp;
+        // ---- Chain Reaction sparks & shockwave rings ----
+        private static final int MAX_SHOCKS = 14;
+        private final float[] shockX = new float[MAX_SHOCKS];
+        private final float[] shockY = new float[MAX_SHOCKS];
+        private final float[] shockAge = new float[MAX_SHOCKS];
+        private final int[] shockCol = new int[MAX_SHOCKS];
+        private int shockNext = 0;
+        private int lastDominoHit = -1;
+        private double lastChainTime = 0.0;
 
         StageView(Context c) {
             super(c);
             setCameraDistance(Ui.uf(5400f));
             st.setStyle(Paint.Style.STROKE);
             st.setStrokeCap(Paint.Cap.ROUND);
+            initParticles();
+        }
+
+        private void initParticles() {
+            int s = 8821;
+            for (int i = 0; i < BH_PARTICLES; i++) {
+                s = nextRand(s);
+                float rNorm = ((s >>> 8) & 0xFFFF) / 65535f;
+                bhOrbit[i] = 0.22f + rNorm * rNorm * 0.78f;
+                s = nextRand(s);
+                bhAngle[i] = (((s >>> 8) & 0xFFFF) / 65535f) * 6.28318f;
+                // Keplerian law: inner orbits whip around much faster than outer orbits!
+                bhSpeed[i] = 0.35f + 1.55f / (0.28f + bhOrbit[i]);
+                s = nextRand(s);
+                bhSize[i] = 1.2f + (((s >>> 8) & 0xFF) / 255f) * 2.8f;
+                bhLayer[i] = (((s >>> 16) & 0xFF) / 255f) - 0.5f;
+            }
+            for (int i = 0; i < MAX_SHOCKS; i++) shockAge[i] = 99f;
         }
 
         void tick(double elapsed) {
@@ -336,18 +318,12 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         }
 
         void onConfigChanged() {
-            ferroInitialized = false;
-            fluidInit = false;
-            lastDropSec = -1;
             rebuildCaches();
             invalidate();
         }
 
         void release() {
-            if (ferroBmp != null) { ferroBmp.recycle(); ferroBmp = null; }
             if (cosmosBgBmp != null) { cosmosBgBmp.recycle(); cosmosBgBmp = null; }
-            if (pondBaseBmp != null) { pondBaseBmp.recycle(); pondBaseBmp = null; }
-            if (qlockSlabBmp != null) { qlockSlabBmp.recycle(); qlockSlabBmp = null; }
         }
 
         @Override
@@ -361,17 +337,7 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         private void rebuildCaches() {
             release();
             if (lastW <= 0 || lastH <= 0) return;
-            if (mode == MODE_FERROLIC) {
-                ferroBmp = Bitmap.createBitmap(FW, FH, Bitmap.Config.ARGB_8888);
-                ferroPx = new int[FW * FH];
-                ferroField = new float[FW * FH];
-            } else if (mode == MODE_PLANETARIUM) {
-                cosmosBgBmp = bakePlanetariumCosmos(lastW, lastH);
-            } else if (mode == MODE_ZEN_RAIN) {
-                pondBaseBmp = bakeZenPondBase(lastW, lastH);
-            } else if (mode == MODE_QLOCKTWO) {
-                qlockSlabBmp = bakeQlockSlab(lastW, lastH);
-            }
+            cosmosBgBmp = bakeStarryBackdrop(lastW, lastH);
         }
 
         @Override
@@ -380,260 +346,52 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
 
-            float dt = (float) Math.min(0.05, Math.max(0.004, elapsedSec - lastFrameSec));
-            lastFrameSec = elapsedSec;
             long nowMs = System.currentTimeMillis();
             cal.setTimeInMillis(nowMs);
 
             switch (mode) {
-                case MODE_FERROLIC:
-                    drawFerrolic(canvas, w, h, nowMs, dt);
+                case MODE_SOLAR_CHRONO:
+                    drawSolarChronometer(canvas, w, h, nowMs);
                     break;
-                case MODE_PLANETARIUM:
-                    drawMidnightPlanetarium(canvas, w, h, nowMs);
+                case MODE_CHAIN_REACTION:
+                    drawChronoChainReaction(canvas, w, h, nowMs);
                     break;
-                case MODE_FLUID_DREAMS:
-                    drawFluidDreams(canvas, w, h, nowMs, dt);
-                    break;
-                case MODE_ZEN_RAIN:
-                    drawZenRainPond(canvas, w, h, nowMs);
+                case MODE_BLACK_HOLE:
+                    drawGargantuaVortex(canvas, w, h, nowMs);
                     break;
                 default:
-                    drawQlocktwo(canvas, w, h, nowMs);
+                    drawEldritchChronoRings(canvas, w, h, nowMs);
                     break;
             }
         }
 
         // ==============================================================
-        // 0. FERROLIC MAGNETIC FERROFLUID SCULPTURE (Real Metaballs!)
+        // 0. UPGRADED SOLAR SYSTEM CHRONOMETER (Crystal-Clear H / M / S!)
         // ==============================================================
 
-        private void drawFerrolic(Canvas canvas, int w, int h, long nowMs, float dt) {
-            if (ferroBmp == null) return;
-
-            boolean h24 = DateFormat.is24HourFormat(getContext());
-            int hr = h24 ? cal.get(Calendar.HOUR_OF_DAY) : cal.get(Calendar.HOUR);
-            if (!h24 && hr == 0) hr = 12;
-            int mn = cal.get(Calendar.MINUTE);
-            String key = String.format(Locale.US, "%02d:%02d", hr, mn);
-
-            if (!key.equals(lastFerroTime) || !ferroInitialized) {
-                lastFerroTime = key;
-                assignFerroTargets(hr / 10, hr % 10, mn / 10, mn % 10);
-            }
-
-            float sec = cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f;
-            float t = (float) elapsedSec;
-
-            // Update metaball positions: digit blobs gently breathe & oscillate with magnetic tension,
-            // while 12 free-roaming satellites orbit smoothly between the bottom magnetic pool & digits!
-            for (int i = 0; i < activeBlobs; i++) {
-                float tx = blobTx[i];
-                float ty = blobTy[i];
-                if (i < activeBlobs - 12) {
-                    // Digit magnetic nodes: tiny organic magnetic pulse synced to seconds!
-                    float pulse = (float) Math.sin(sec * Math.PI * 2.0 + i * 0.45) * 0.52f;
-                    tx += (float) Math.cos(t * 1.1 + i * 0.9) * 0.55f;
-                    ty += pulse;
-                } else {
-                    // Free wandering magnetic droplets rising from bottom pool & gliding around!
-                    int k = i - (activeBlobs - 12);
-                    float ang = t * (0.28f + 0.04f * (k % 4)) + k * 1.15f;
-                    tx = FW * (0.14f + 0.72f * (0.5f + 0.5f * (float) Math.sin(ang * 0.85f + k)));
-                    ty = FH * (0.64f + 0.24f * (float) Math.cos(ang * 1.25f));
-                }
-                if (!ferroInitialized) {
-                    blobX[i] = tx;
-                    blobY[i] = ty;
-                } else {
-                    float ease = Math.min(1f, dt * 3.8f);
-                    blobX[i] += (tx - blobX[i]) * ease;
-                    blobY[i] += (ty - blobY[i]) * ease;
-                }
-            }
-            ferroInitialized = true;
-
-            // Evaluate 2D Metaball Potential Field (zero allocations!)
-            // Plus a rippling bottom magnetic ferrofluid basin!
-            for (int y = 0; y < FH; y++) {
-                int row = y * FW;
-                float poolLevel = FH * 0.855f + (float) Math.sin(t * 1.3f) * 1.2f;
-                for (int x = 0; x < FW; x++) {
-                    float poolWave = poolLevel + 2.4f * (float) Math.sin(x * 0.09f + t * 1.4f)
-                            + 1.3f * (float) Math.cos(x * 0.17f - t * 0.9f);
-                    float field = y > poolWave ? (1.15f + (y - poolWave) * 0.16f)
-                            : Math.max(0f, 1.0f / (1f + (poolWave - y) * 0.48f));
-                    ferroField[row + x] = field;
-                }
-            }
-
-            // Splat each metaball ONLY inside its local bounding box (~5x faster than full loop!)
-            for (int i = 0; i < activeBlobs; i++) {
-                float bx = blobX[i];
-                float by = blobY[i];
-                float r = blobR[i];
-                float r2 = r * r;
-                int rad = (int) (r * 3.0f) + 2;
-                int x0 = Math.max(0, (int) bx - rad);
-                int x1 = Math.min(FW - 1, (int) bx + rad);
-                int y0 = Math.max(0, (int) by - rad);
-                int y1 = Math.min(FH - 1, (int) by + rad);
-                for (int y = y0; y <= y1; y++) {
-                    float dy = y - by;
-                    float dy2 = dy * dy;
-                    int row = y * FW;
-                    for (int x = x0; x <= x1; x++) {
-                        float dx = x - bx;
-                        ferroField[row + x] += r2 / (dx * dx + dy2 + 1.2f);
-                    }
-                }
-            }
-
-            // Shade the scalar field into a museum-lit 3D liquid ferrofluid surface!
-            // Gallery 0: Obsidian Liquid Mercury (dark studio + glossy chrome/blue-oil highlights)
-            // Gallery 1: Classic Ferrolic Warm Ivory Lightbox + Jet-Black Glossy Ferrofluid!
-            // Gallery 2: Cool Nordic Alabaster Lightbox + Deep Sapphire-Black Ferrofluid!
-            boolean darkStudio = (gallery == 0);
-            int bgR = darkStudio ? 12 : (gallery == 1 ? 236 : 220);
-            int bgG = darkStudio ? 16 : (gallery == 1 ? 228 : 230);
-            int bgB = darkStudio ? 24 : (gallery == 1 ? 214 : 242);
-
-            for (int y = 0; y < FH; y++) {
-                int row = y * FW;
-                // Subtle vertical gallery lighting gradient on background
-                float vGrad = 1f - 0.16f * Math.abs((y / (float) FH) - 0.42f);
-                int bgr = (int) (bgR * vGrad);
-                int bgg = (int) (bgG * vGrad);
-                int bgb = (int) (bgB * vGrad);
-
-                for (int x = 0; x < FW; x++) {
-                    float f = ferroField[row + x];
-                    if (f < 0.92f) {
-                        // Subtle soft ambient meniscus shadow right around liquid edges
-                        float ao = f > 0.62f ? (1f - (f - 0.62f) * 0.48f) : 1f;
-                        ferroPx[row + x] = 0xFF000000
-                                | (((int) (bgr * ao)) << 16)
-                                | (((int) (bgg * ao)) << 8)
-                                | ((int) (bgb * ao));
-                    } else {
-                        // Compute 3D surface normal from field gradient for real glossy liquid specular!
-                        float fx = (x > 0 && x < FW - 1) ? (ferroField[row + x + 1] - ferroField[row + x - 1]) : 0f;
-                        float fy = (y > 0 && y < FH - 1) ? (ferroField[row + FW + x] - ferroField[row - FW + x]) : 0f;
-                        float edge = Ui.clamp01((f - 0.92f) / 0.16f);
-
-                        // Top-left studio softbox directional reflection
-                        float ndl = Ui.clamp01((-fx * 0.55f - fy * 0.78f) * 1.45f + 0.18f);
-                        float spec = (float) Math.pow(ndl, 3.6);
-                        float rim = (1f - Ui.clamp01((f - 1.0f) * 0.7f)) * 0.42f;
-
-                        int lr, lg, lb;
-                        if (darkStudio) {
-                            // Liquid chrome/obsidian ferrofluid with iridescent sapphire-violet sheen
-                            lr = Math.min(255, (int) (18 + spec * 210 + rim * 95));
-                            lg = Math.min(255, (int) (22 + spec * 225 + rim * 140));
-                            lb = Math.min(255, (int) (34 + spec * 250 + rim * 225));
-                        } else if (gallery == 1) {
-                            // Authentic Zelf Koelman Ferrolic: glossy jet-black fluid with warm pearl reflection
-                            lr = Math.min(255, (int) (12 + spec * 185 + rim * 65));
-                            lg = Math.min(255, (int) (12 + spec * 178 + rim * 55));
-                            lb = Math.min(255, (int) (15 + spec * 165 + rim * 48));
-                        } else {
-                            // Deep sapphire obsidian fluid on cool alabaster
-                            lr = Math.min(255, (int) (10 + spec * 170 + rim * 65));
-                            lg = Math.min(255, (int) (18 + spec * 205 + rim * 115));
-                            lb = Math.min(255, (int) (34 + spec * 245 + rim * 175));
-                        }
-                        // Anti-aliased boundary blend
-                        int rr = (int) (bgr + (lr - bgr) * edge);
-                        int gg = (int) (bgg + (lg - bgg) * edge);
-                        int bb = (int) (bgb + (lb - bgb) * edge);
-                        ferroPx[row + x] = 0xFF000000 | (rr << 16) | (gg << 8) | bb;
-                    }
-                }
-            }
-
-            ferroBmp.setPixels(ferroPx, 0, FW, 0, 0, FW, FH);
-            dstRect.set(0, 0, w, h);
-            canvas.drawBitmap(ferroBmp, null, dstRect, bmpPaint);
-        }
-
-        /** Maps 4 digits (3x5 dot-matrix coordinates) + colon + 12 orbiting satellites into metaballs! */
-        private void assignFerroTargets(int d0, int d1, int d2, int d3) {
-            final int[] font = {
-                    0b111_101_101_101_111, // 0
-                    0b010_110_010_010_111, // 1
-                    0b111_001_111_100_111, // 2
-                    0b111_001_111_001_111, // 3
-                    0b101_101_111_001_001, // 4
-                    0b111_100_111_001_111, // 5
-                    0b111_100_111_101_111, // 6
-                    0b111_001_001_010_010, // 7
-                    0b111_101_111_101_111, // 8
-                    0b111_101_111_001_111  // 9
-            };
-            int[] digits = {d0, d1, d2, d3};
-            float[] xStarts = {24f, 52f, 89f, 117f};
-            float stepX = 7.2f;
-            float stepY = 7.4f;
-            float startY = 23f;
-
-            int n = 0;
-            for (int di = 0; di < 4; di++) {
-                int mask = font[digits[di] % 10];
-                for (int r = 0; r < 5; r++) {
-                    for (int col = 0; col < 3; col++) {
-                        int bit = 14 - (r * 3 + col);
-                        if (((mask >> bit) & 1) != 0 && n < MAX_BLOBS - 14) {
-                            blobTx[n] = xStarts[di] + col * stepX;
-                            blobTy[n] = startY + r * stepY;
-                            blobR[n] = 4.55f;
-                            n++;
-                        }
-                    }
-                }
-            }
-            // Breathing magnetic colon dots
-            blobTx[n] = 77.5f; blobTy[n] = 32f; blobR[n] = 3.4f; n++;
-            blobTx[n] = 77.5f; blobTy[n] = 46f; blobR[n] = 3.4f; n++;
-
-            // 12 organic free-roaming ferrofluid satellites
-            for (int k = 0; k < 12 && n < MAX_BLOBS; k++) {
-                blobTx[n] = FW * 0.5f;
-                blobTy[n] = FH * 0.80f;
-                blobR[n] = 3.2f + (k % 3) * 0.9f;
-                n++;
-            }
-            activeBlobs = n;
-        }
-
-        // ==============================================================
-        // 1. VAN CLEEF & ARPELS "MIDNIGHT PLANETARIUM" 3D ORRERY
-        // ==============================================================
-
-        private Bitmap bakePlanetariumCosmos(int w, int h) {
+        private Bitmap bakeStarryBackdrop(int w, int h) {
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(bmp);
             Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            int cTop = gallery == 1 ? 0xFF0A0710 : (gallery == 2 ? 0xFF020B1C : 0xFF03050F);
-            int cMid = gallery == 1 ? 0xFF1A1224 : (gallery == 2 ? 0xFF082042 : 0xFF0B1128);
+            int cMid = gallery == 1 ? 0xFF1A0F14 : (gallery == 2 ? 0xFF0A1432 : 0xFF080E22);
+            int cOut = gallery == 1 ? 0xFF070305 : (gallery == 2 ? 0xFF020612 : 0xFF02040B);
             mp.setShader(new RadialGradient(w * 0.5f, h * 0.48f, Math.max(w, h) * 0.65f,
-                    new int[]{cMid, cTop, 0xFF010206}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{cMid, cOut, 0xFF000000}, new float[]{0f, 0.56f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, mp);
             mp.setShader(null);
 
-            // Sparkling aventurine glass starfield!
             int s = 5519;
-            for (int i = 0; i < 340; i++) {
-                s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+            for (int i = 0; i < 360; i++) {
+                s = nextRand(s);
                 float x = ((s >>> 8) & 0xFFFF) / 65535f * w;
-                s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+                s = nextRand(s);
                 float y = ((s >>> 8) & 0xFFFF) / 65535f * h;
-                s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+                s = nextRand(s);
                 float rnd = ((s >>> 8) & 0xFF) / 255f;
                 float r = 0.6f + rnd * rnd * 1.9f;
-                int a = 55 + ((s >>> 16) & 0xC0);
+                int a = 50 + ((s >>> 16) & 0xC8);
                 int col = (i % 6 == 0) ? Color.argb(a, 255, 224, 175)
-                        : ((i % 4 == 0) ? Color.argb(a, 180, 218, 255) : Color.argb(a, 240, 245, 255));
+                        : ((i % 4 == 0) ? Color.argb(a, 180, 222, 255) : Color.argb(a, 240, 246, 255));
                 mp.setColor(col);
                 c.drawCircle(x, y, r, mp);
                 if (rnd > 0.93f) {
@@ -644,60 +402,137 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
             return bmp;
         }
 
-        private void drawMidnightPlanetarium(Canvas canvas, int w, int h, long nowMs) {
+        private void drawSolarChronometer(Canvas canvas, int w, int h, long nowMs) {
             if (cosmosBgBmp != null) canvas.drawBitmap(cosmosBgBmp, 0, 0, bmpPaint);
 
             float cx = w * 0.50f;
-            float cy = h * 0.49f;
-            float maxRx = Math.min(w * 0.42f, h * 0.72f);
-            float tilt = 0.46f; // Authentic 3D tilted ecliptic plane!
+            float cy = h * 0.48f;
+            float maxRx = Math.min(w * 0.43f, h * 0.72f);
+            float tilt = 0.52f; // Balanced 3D tilted ecliptic where 12/3/6/9 clock reading is effortless!
 
-            int goldCol = gallery == 2 ? 0xFFB8D8FF : 0xFFE8C88A;
+            int hr = cal.get(Calendar.HOUR);
+            int mn = cal.get(Calendar.MINUTE);
+            int sc = cal.get(Calendar.SECOND);
+            float exactSec = sc + cal.get(Calendar.MILLISECOND) / 1000f;
+            float exactMin = mn + exactSec / 60f;
+            float exactHr = hr + exactMin / 60f;
 
-            // 6 Engraved concentric golden orbital ellipses + outer 24h shooting-star ring
-            float[] orbits = {0.20f, 0.31f, 0.44f, 0.56f, 0.72f, 0.88f, 1.00f};
+            // Exact clock angles (radians, -PI/2 = 12 o'clock top!)
+            double hrAng = Math.toRadians(exactHr * 30.0 - 90.0);
+            double minAng = Math.toRadians(exactMin * 6.0 - 90.0);
+            double secAng = Math.toRadians(exactSec * 6.0 - 90.0);
+
+            int goldCol = gallery == 2 ? 0xFF9EE8FF : 0xFFFFD88C;
+            int minCol = gallery == 1 ? 0xFFFF8858 : 0xFF4FF2FF;
+            int secCol = gallery == 2 ? 0xFFD06BFF : 0xFFFFE69A;
+
+            // 6 Orbital tracks:
+            //   Track 1 (0.34): HOUR PLANET (Solar Gold Orbit + 12 Hour Beacons!)
+            //   Track 3 (0.62): MINUTE PLANET (Earth & Moon + Glowing Minute Arc!)
+            //   Track 5 (1.00): SECOND SHOOTING STAR (60 Celestial Notches!)
+            float[] orbits = {0.21f, 0.34f, 0.48f, 0.62f, 0.80f, 1.00f};
             for (int i = 0; i < orbits.length; i++) {
                 float rx = maxRx * orbits[i];
                 float ry = rx * tilt;
                 rectF.set(cx - rx, cy - ry, cx + rx, cy + ry);
-                st.setColor(Color.argb(i == orbits.length - 1 ? 110 : 52,
+                boolean isTimeRing = (i == 1 || i == 3 || i == 5);
+                st.setColor(Color.argb(isTimeRing ? 92 : 34,
                         Color.red(goldCol), Color.green(goldCol), Color.blue(goldCol)));
-                st.setStrokeWidth(Ui.uf(i == orbits.length - 1 ? 2.0f : 1.3f));
+                st.setStrokeWidth(Ui.uf(isTimeRing ? 2.0f : 1.1f));
                 canvas.drawOval(rectF, st);
             }
 
-            // Compute orbital angles (real astronomical speeds accelerated gracefully for living motion!)
-            double days = nowMs / 86400000.0;
+            // 60 Celestial Second Ticks around outer ring + 12 Prominent Hour Markers (12, 3, 6, 9)!
+            float outRx = maxRx * orbits[5];
+            float outRy = outRx * tilt;
+            txt.setTypeface(Fonts.semibold());
+            txt.setTextSize(Ui.uf(22f));
+            txt.setTextAlign(Paint.Align.CENTER);
+            Paint.FontMetrics fm = txt.getFontMetrics();
+            float tyOff = -(fm.ascent + fm.descent) * 0.5f;
+
+            for (int i = 0; i < 60; i++) {
+                double a = Math.toRadians(i * 6.0 - 90.0);
+                boolean isHour = (i % 5 == 0);
+                boolean passed = (i <= sc);
+                float tickInner = isHour ? 0.945f : 0.972f;
+                float x0 = cx + (float) Math.cos(a) * outRx * tickInner;
+                float y0 = cy + (float) Math.sin(a) * outRy * tickInner;
+                float x1 = cx + (float) Math.cos(a) * outRx * 1.005f;
+                float y1 = cy + (float) Math.sin(a) * outRy * 1.005f;
+
+                int alpha = isHour ? (passed ? 225 : 115) : (passed ? 130 : 42);
+                st.setColor(Color.argb(alpha, Color.red(secCol), Color.green(secCol), Color.blue(secCol)));
+                st.setStrokeWidth(Ui.uf(isHour ? 2.8f : 1.3f));
+                canvas.drawLine(x0, y0, x1, y1, st);
+
+                // Crisp cardinal hour numerals (12, 3, 6, 9) floating gently outside the celestial ring!
+                if (i == 0 || i == 15 || i == 30 || i == 45) {
+                    int num = (i == 0) ? 12 : (i / 5);
+                    float nx = cx + (float) Math.cos(a) * outRx * 1.075f;
+                    float ny = cy + (float) Math.sin(a) * outRy * 1.075f;
+                    txt.setColor(Color.argb(185, Color.red(goldCol), Color.green(goldCol), Color.blue(goldCol)));
+                    canvas.drawText(String.valueOf(num), nx, ny + tyOff, txt);
+                }
+            }
+
+            // ---- CLEAR MINUTE PROGRESS ARC along Orbit 3 (Earth's Minute Track) ----
+            float minRx = maxRx * orbits[3];
+            float minRy = minRx * tilt;
+            rectF.set(cx - minRx, cy - minRy, cx + minRx, cy + minRy);
+            st.setColor(Color.argb(165, Color.red(minCol), Color.green(minCol), Color.blue(minCol)));
+            st.setStrokeWidth(Ui.uf(3.8f));
+            canvas.drawArc(rectF, -90f, exactMin * 6f, false, st);
+
+            // ---- CLEAR HOUR GOLDEN SUNBEAM RAY from Sun -> Hour Planet (Orbit 1) ----
+            float hrRx = maxRx * orbits[1];
+            float hrRy = hrRx * tilt;
+            float hx = cx + (float) Math.cos(hrAng) * hrRx;
+            float hy = cy + (float) Math.sin(hrAng) * hrRy;
+            st.setShader(new LinearGradient(cx, cy, hx, hy,
+                    new int[]{0xEEFFE8A6, 0xCCFFB84D}, null, Shader.TileMode.CLAMP));
+            st.setStrokeWidth(Ui.uf(5.0f));
+            canvas.drawLine(cx, cy, hx, hy, st);
+            st.setShader(null);
+
+            // Subtle Minute beam connecting Sun -> Earth (Orbit 3)
+            float mx = cx + (float) Math.cos(minAng) * minRx;
+            float my = cy + (float) Math.sin(minAng) * minRy;
+            st.setShader(new LinearGradient(cx, cy, mx, my,
+                    new int[]{0x444FF2FF, 0xCC4FF2FF}, null, Shader.TileMode.CLAMP));
+            st.setStrokeWidth(Ui.uf(2.6f));
+            canvas.drawLine(cx, cy, mx, my, st);
+            st.setShader(null);
+
+            // Build 6 celestial bodies + Sun and Z-sort by Y for true 3D depth occlusion!
             double t = elapsedSec;
             double[] angs = {
-                    days * 0.071 + t * 0.28,  // Mercury (Serpentine)
-                    days * 0.028 + t * 0.18,  // Venus (Rose Quartz)
-                    days * 0.017 + t * 0.12,  // Earth (Turquoise + Moon!)
-                    days * 0.009 + t * 0.08,  // Mars (Red Jasper)
-                    days * 0.0014 + t * 0.045,// Jupiter (Blue Agate)
-                    days * 0.0006 + t * 0.028 // Saturn (Sugilite + 3D Rings!)
+                    t * 0.42 + 1.1,    // 0: Mercury (ambient inner)
+                    hrAng,             // 1: HOUR PLANET (Molten Gold Beacon!)
+                    t * 0.16 + 2.7,    // 2: Mars (ambient red)
+                    minAng,            // 3: MINUTE PLANET (Earth + Orbiting Moon!)
+                    t * 0.065 + 4.4,   // 4: Saturn (with 3D Depth-Sorted Rings!)
+                    secAng             // 5: SECOND SHOOTING STAR (Comet!)
             };
-            float[] radii = {10f, 14f, 16f, 13f, 24f, 20f};
-            int[] litCols = {0xFFC8E0B8, 0xFFFFCFE0, 0xFF7BE8FF, 0xFFFF967A, 0xFF9AC4FF, 0xFFFCE2B0};
-            int[] darkCols = {0xFF42593E, 0xFF8C445C, 0xFF14528A, 0xFF78241C, 0xFF284272, 0xFF7A5A34};
+            float[] radii = {9f, 21f, 12f, 19f, 22f, 12f};
+            int[] litCols = {0xFFC8E0B8, 0xFFFFE6A0, 0xFFFF8C6E, 0xFF66F2FF, 0xFFFCE2B0, 0xFFFFFFFF};
+            int[] darkCols = {0xFF42593E, 0xFFB86416, 0xFF78241C, 0xFF0E4B8A, 0xFF7A5A34, 0xFFFFB240};
 
-            // Collect 7 celestial bodies (Sun + 6 planets) and Z-sort by Y (depth!)
             final float[] bx = new float[7];
             final float[] by = new float[7];
             final float[] br = new float[7];
-            final int[] order = {0, 1, 2, 3, 4, 5, 6}; // 6 = Sun at center
-
+            final int[] order = {0, 1, 2, 3, 4, 5, 6}; // 6 = Sun
             bx[6] = cx; by[6] = cy; br[6] = Ui.uf(42f);
+
             for (int i = 0; i < 6; i++) {
                 float rx = maxRx * orbits[i];
                 float ry = rx * tilt;
                 bx[i] = cx + (float) Math.cos(angs[i]) * rx;
                 by[i] = cy + (float) Math.sin(angs[i]) * ry;
-                float depthScale = 0.80f + 0.36f * ((float) Math.sin(angs[i]) * 0.5f + 0.5f);
+                float depthScale = 0.82f + 0.34f * ((float) Math.sin(angs[i]) * 0.5f + 0.5f);
                 br[i] = Ui.uf(radii[i]) * depthScale;
             }
 
-            // Sort back-to-front by screen Y so planets genuinely pass BEHIND and IN FRONT of the Sun!
             for (int i = 1; i < 7; i++) {
                 int k = order[i];
                 int j = i - 1;
@@ -708,71 +543,72 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
                 order[j + 1] = k;
             }
 
+            // Draw Second Shooting Star curved comet tail first!
+            for (int i = 34; i >= 1; i--) {
+                double a = secAng - i * 0.020;
+                float tx = cx + (float) Math.cos(a) * outRx;
+                float ty = cy + (float) Math.sin(a) * outRy;
+                float f = 1f - (i / 35f);
+                p.setColor(Color.argb((int) (f * f * 200f),
+                        Color.red(secCol), Color.green(secCol), Color.blue(secCol)));
+                canvas.drawCircle(tx, ty, Ui.uf(1.6f + 5.2f * f), p);
+            }
+
             for (int k = 0; k < 7; k++) {
                 int id = order[k];
                 if (id == 6) {
-                    // Radiant 3D Golden Sun with soft corona!
+                    // Radiant Golden Sun
                     p.setShader(new RadialGradient(cx, cy, br[6] * 3.8f,
-                            new int[]{0x88FFE6A3, 0x33FFAE42, 0x00000000}, null, Shader.TileMode.CLAMP));
+                            new int[]{0x90FFE6A3, 0x38FFAE42, 0x00000000}, null, Shader.TileMode.CLAMP));
                     canvas.drawCircle(cx, cy, br[6] * 3.8f, p);
-                    p.setShader(new RadialGradient(cx - br[6] * 0.28f, cy - br[6] * 0.28f, br[6] * 1.3f,
-                            new int[]{0xFFFFFDF0, 0xFFFFD875, 0xFFC77B1C}, null, Shader.TileMode.CLAMP));
+                    p.setShader(new RadialGradient(cx - br[6] * 0.25f, cy - br[6] * 0.25f, br[6] * 1.3f,
+                            new int[]{0xFFFFFEF2, 0xFFFFD875, 0xFFC77B1C}, null, Shader.TileMode.CLAMP));
                     canvas.drawCircle(cx, cy, br[6], p);
                     p.setShader(null);
+                } else if (id == 5) {
+                    // Blazing Shooting Star Comet Head (Exact Second!)
+                    float sx = bx[5], sy = by[5];
+                    p.setShader(new RadialGradient(sx, sy, Ui.uf(36f),
+                            new int[]{0xFFFFFFFF, Color.argb(145, Color.red(secCol), Color.green(secCol), Color.blue(secCol)), 0x00000000},
+                            null, Shader.TileMode.CLAMP));
+                    canvas.drawCircle(sx, sy, Ui.uf(36f), p);
+                    p.setShader(null);
+                    Glyphs.draw(canvas, Glyphs.SPARKLE, sx, sy, Ui.uf(26f), 0xFFFFFFFF, 0);
                 } else {
                     float px0 = bx[id], py0 = by[id], pr0 = br[id];
-                    // Saturn back half of rings
-                    if (id == 5) drawSaturnRingHalf(canvas, px0, py0, pr0, true);
+                    if (id == 4) drawSaturnRingHalf(canvas, px0, py0, pr0, true);
 
-                    // Gemstone planet sphere lit dynamically toward the central Sun!
-                    float dxSun = cx - px0;
-                    float dySun = cy - py0;
-                    float dist = Math.max(1f, (float) Math.hypot(dxSun, dySun));
-                    float lx = px0 + (dxSun / dist) * pr0 * 0.38f;
-                    float ly = py0 + (dySun / dist) * pr0 * 0.38f;
+                    // Luminous aura on Hour (1) and Minute (3) planets so you spot them instantaneously!
+                    if (id == 1 || id == 3) {
+                        int aura = (id == 1) ? goldCol : minCol;
+                        p.setShader(new RadialGradient(px0, py0, pr0 * 2.4f,
+                                new int[]{Color.argb(115, Color.red(aura), Color.green(aura), Color.blue(aura)), 0x00000000},
+                                null, Shader.TileMode.CLAMP));
+                        canvas.drawCircle(px0, py0, pr0 * 2.4f, p);
+                    }
 
+                    float dxS = cx - px0, dyS = cy - py0;
+                    float dist = Math.max(1f, (float) Math.hypot(dxS, dyS));
+                    float lx = px0 + (dxS / dist) * pr0 * 0.36f;
+                    float ly = py0 + (dyS / dist) * pr0 * 0.36f;
                     p.setShader(new RadialGradient(lx, ly, pr0 * 1.45f,
                             new int[]{0xFFFFFFFF, litCols[id], darkCols[id], 0xFF090B12},
                             new float[]{0f, 0.28f, 0.74f, 1f}, Shader.TileMode.CLAMP));
                     canvas.drawCircle(px0, py0, pr0, p);
                     p.setShader(null);
 
-                    // Saturn front half of rings overlapping the planet!
-                    if (id == 5) drawSaturnRingHalf(canvas, px0, py0, pr0, false);
+                    if (id == 4) drawSaturnRingHalf(canvas, px0, py0, pr0, false);
 
-                    // Earth's tiny silver Moon orbiting Earth!
-                    if (id == 2) {
-                        double ma = t * 1.6;
-                        float mx = px0 + (float) Math.cos(ma) * pr0 * 2.1f;
-                        float my = py0 + (float) Math.sin(ma) * pr0 * 0.95f;
-                        p.setColor(0xFFEAF2FF);
-                        canvas.drawCircle(mx, my, pr0 * 0.24f, p);
+                    // Earth's orbiting Moon (id == 3)
+                    if (id == 3) {
+                        double ma = t * 1.8;
+                        float moonX = px0 + (float) Math.cos(ma) * pr0 * 2.0f;
+                        float moonY = py0 + (float) Math.sin(ma) * pr0 * 1.0f;
+                        p.setColor(0xFFEAF6FF);
+                        canvas.drawCircle(moonX, moonY, pr0 * 0.22f, p);
                     }
                 }
             }
-
-            // Van Cleef Golden Shooting Star sweeping around the outer ring every 60 seconds!
-            double secFrac = (nowMs % 60000L) / 60000.0;
-            double starAng = secFrac * Math.PI * 2.0 - Math.PI * 0.5;
-            float outerRx = maxRx * orbits[6];
-            float outerRy = outerRx * tilt;
-
-            // Curved glowing stardust comet tail (28 fading segments behind the shooting star)
-            for (int i = 28; i >= 1; i--) {
-                double a = starAng - i * 0.022;
-                float tx = cx + (float) Math.cos(a) * outerRx;
-                float ty = cy + (float) Math.sin(a) * outerRy;
-                float f = 1f - (i / 29f);
-                p.setColor(Color.argb((int) (f * f * 185f), 255, 232, 168));
-                canvas.drawCircle(tx, ty, Ui.uf(1.5f + 4.5f * f), p);
-            }
-            float sx = cx + (float) Math.cos(starAng) * outerRx;
-            float sy = cy + (float) Math.sin(starAng) * outerRy;
-            p.setShader(new RadialGradient(sx, sy, Ui.uf(32f),
-                    new int[]{0xEEFFF8DC, 0x66FFD26E, 0x00000000}, null, Shader.TileMode.CLAMP));
-            canvas.drawCircle(sx, sy, Ui.uf(32f), p);
-            p.setShader(null);
-            Glyphs.draw(canvas, Glyphs.SPARKLE, sx, sy, Ui.uf(24f), 0xFFFFFFFF, 0);
         }
 
         private void drawSaturnRingHalf(Canvas c, float x, float y, float r, boolean backHalf) {
@@ -780,7 +616,7 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
             c.translate(x, y);
             c.rotate(-18f);
             rectF.set(-r * 2.25f, -r * 0.62f, r * 2.25f, r * 0.62f);
-            st.setColor(0xA8E8CFA0);
+            st.setColor(0xAEE8CFA0);
             st.setStrokeWidth(r * 0.34f);
             c.drawArc(rectF, backHalf ? 180f : 0f, 180f, false, st);
             rectF.set(-r * 1.85f, -r * 0.50f, r * 1.85f, r * 0.50f);
@@ -791,456 +627,519 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         }
 
         // ==============================================================
-        // 2. REFIK ANADOL "FLUID DREAMS" — 3D Curl-Noise Living Light Ribbons
+        // 1. CHRONO CHAIN REACTION (Perpetual Kinetic Marble & Domino Machine!)
         // ==============================================================
 
-        private void drawFluidDreams(Canvas canvas, int w, int h, long nowMs, float dt) {
-            // Deep velvet studio darkroom backdrop
-            int bg0 = gallery == 1 ? 0xFF0A0504 : (gallery == 2 ? 0xFF030816 : 0xFF04050C);
-            canvas.drawColor(bg0);
+        private void drawChronoChainReaction(Canvas canvas, int w, int h, long nowMs) {
+            if (cosmosBgBmp != null) canvas.drawBitmap(cosmosBgBmp, 0, 0, bmpPaint);
 
-            if (!fluidInit) {
-                fluidInit = true;
-                int s = 9281;
-                for (int i = 0; i < PCOUNT; i++) {
-                    s = seedNext(s);
-                    spawnFluidParticle(i, w, h, s);
-                    pAge[i] = ((s >>> 8) & 0xFF) / 255f * pMaxAge[i];
-                }
-            }
+            float dt = (float) Math.min(0.05, Math.max(0.004, elapsedSec - lastChainTime));
+            lastChainTime = elapsedSec;
 
-            float t = (float) elapsedSec * 0.22f;
-            int seed = (int) (nowMs & 0x7FFFFFFF);
+            int accentA = gallery == 1 ? 0xFFFFB24D : (gallery == 2 ? 0xFF42F5FF : 0xFF64D8FF);
+            int accentB = gallery == 1 ? 0xFFFF5E42 : (gallery == 2 ? 0xFFC858FF : 0xFFFFC86B);
+            int railCol = gallery == 1 ? 0xFF8C6239 : 0xFF566886;
 
-            // Advect 220 luminous silk particles through a smooth divergence-free curl-noise flow field!
-            for (int i = 0; i < PCOUNT; i++) {
-                pAge[i] += dt;
-                if (pAge[i] >= pMaxAge[i] || px[i] < -40 || px[i] > w + 40 || py[i] < -40 || py[i] > h + 40) {
-                    seed = seedNext(seed + i * 31);
-                    spawnFluidParticle(i, w, h, seed);
-                    continue;
-                }
-                // Shift ribbon trail history
-                for (int k = TRAIL_LEN - 1; k > 0; k--) {
-                    pTrailX[i][k] = pTrailX[i][k - 1];
-                    pTrailY[i][k] = pTrailY[i][k - 1];
-                }
-                pTrailX[i][0] = px[i];
-                pTrailY[i][0] = py[i];
+            // Machine stage boundaries
+            float left = w * 0.11f;
+            float right = w * 0.89f;
+            float top = h * 0.14f;
+            float bot = h * 0.79f;
+            float spanW = right - left;
+            float spanH = bot - top;
 
-                float nx = (px[i] / (float) w) * 3.1f;
-                float ny = (py[i] / (float) h) * 2.2f;
-                float ang = (float) (Math.sin(nx * 1.7f + t) * Math.cos(ny * 1.9f - t * 0.8f) * Math.PI * 2.2
-                        + Math.cos((nx + ny) * 1.3f + t * 0.6f) * Math.PI);
-                float speed = Ui.uf(82f + (i % 5) * 16f);
-                px[i] += (float) Math.cos(ang) * speed * dt;
-                py[i] += (float) Math.sin(ang) * speed * dt;
-
-                // Smooth fade in & fade out lifecycle
-                float life = pAge[i] / pMaxAge[i];
-                float env = Noise.smoothstep(0f, 0.16f, life) * (1f - Noise.smoothstep(0.76f, 1f, life));
-                int col = fluidColor(pHue[i], (float) (elapsedSec * 0.04));
-
-                // Draw glowing curved ribbon segments
-                for (int k = 1; k < TRAIL_LEN; k++) {
-                    float segFrac = 1f - (k / (float) TRAIL_LEN);
-                    int a = (int) (env * segFrac * 185f);
-                    if (a <= 4) continue;
-                    st.setColor((a << 24) | (col & 0x00FFFFFF));
-                    st.setStrokeWidth(Ui.uf(2.2f + 5.0f * segFrac * env));
-                    canvas.drawLine(pTrailX[i][k - 1], pTrailY[i][k - 1], pTrailX[i][k], pTrailY[i][k], st);
-                }
-            }
-
-            // Floating translucent Liquid Glass time monolith at the calm eye of the storm!
-            boolean h24 = DateFormat.is24HourFormat(getContext());
-            String tStr = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(new Date(nowMs));
-            txt.setTypeface(Fonts.displayBold());
-            txt.setTextSize(Ui.uf(240f));
-            txt.setTextAlign(Paint.Align.CENTER);
-            Paint.FontMetrics fm = txt.getFontMetrics();
-            float baseY = h * 0.50f - (fm.ascent + fm.descent) * 0.5f;
-
-            // Soft dark glass halo behind digits for serene readability
-            p.setShader(new RadialGradient(w * 0.5f, h * 0.5f, Ui.uf(360f),
-                    new int[]{0x7004060E, 0x00000000}, null, Shader.TileMode.CLAMP));
-            canvas.drawCircle(w * 0.5f, h * 0.5f, Ui.uf(360f), p);
+            // ---- 1. Architectural Archimedes Spiral Lift Tower on Left ----
+            float liftX = left + spanW * 0.04f;
+            p.setShader(new LinearGradient(liftX - Ui.uf(24f), top, liftX + Ui.uf(24f), top,
+                    new int[]{0x38FFFFFF, 0x10FFFFFF, 0x38FFFFFF}, null, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(liftX - Ui.uf(24f), top, liftX + Ui.uf(24f), bot, Ui.uf(16f), Ui.uf(16f), p);
             p.setShader(null);
-
-            txt.setShader(new LinearGradient(0, baseY + fm.ascent, 0, baseY,
-                    new int[]{0xE8FFFFFF, 0x99E0F0FF, 0x55B8D8FF}, null, Shader.TileMode.CLAMP));
-            canvas.drawText(tStr, w * 0.5f, baseY, txt);
-            txt.setShader(null);
-
-            st.setStrokeWidth(Ui.uf(2.2f));
-            st.setColor(0x70FFFFFF);
-            txt.setStyle(Paint.Style.STROKE);
-            txt.setStrokeWidth(Ui.uf(2.2f));
-            txt.setColor(0x66FFFFFF);
-            canvas.drawText(tStr, w * 0.5f, baseY, txt);
-            txt.setStyle(Paint.Style.FILL);
-        }
-
-        private void spawnFluidParticle(int i, int w, int h, int seed) {
-            int s = seedNext(seed);
-            float x = ((s >>> 8) & 0xFFFF) / 65535f * w;
-            s = seedNext(s);
-            float y = ((s >>> 8) & 0xFFFF) / 65535f * h;
-            px[i] = x;
-            py[i] = y;
-            for (int k = 0; k < TRAIL_LEN; k++) {
-                pTrailX[i][k] = x;
-                pTrailY[i][k] = y;
-            }
-            pAge[i] = 0f;
-            pMaxAge[i] = 4.2f + ((s & 0xFF) / 255f) * 4.5f;
-            pHue[i] = ((s >>> 16) & 0xFF) / 255f;
-        }
-
-        private int fluidColor(float h, float shift) {
-            float v = (h + shift) % 1f;
-            if (gallery == 1) {
-                // Molten Gold -> Coral Amber -> Deep Rose
-                return v < 0.5f ? lerpColor(0xFFFFC870, 0xFFFF6B5B, v * 2f)
-                        : lerpColor(0xFFFF6B5B, 0xFF8B3DFF, (v - 0.5f) * 2f);
-            }
-            if (gallery == 2) {
-                // Arctic Cyan -> Deep Cobalt -> Bioluminescent Teal
-                return v < 0.5f ? lerpColor(0xFF38E8FF, 0xFF2D6BFF, v * 2f)
-                        : lerpColor(0xFF2D6BFF, 0xFF00F2B8, (v - 0.5f) * 2f);
-            }
-            // Refik Anadol signature MoMA palette: Cobalt -> Electric Violet -> Aurora Cyan
-            return v < 0.5f ? lerpColor(0xFF3E8BFF, 0xFFA855F7, v * 2f)
-                    : lerpColor(0xFFA855F7, 0xFF14E8D4, (v - 0.5f) * 2f);
-        }
-
-        // ==============================================================
-        // 3. SUIKINKUTSU ZEN RAINDROP MIRROR (1 Drop / Second -> Interfering Caustics!)
-        // ==============================================================
-
-        private Bitmap bakeZenPondBase(int w, int h) {
-            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(bmp);
-            Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            int cTop = gallery == 1 ? 0xFF120C0A : (gallery == 2 ? 0xFF030D1B : 0xFF040812);
-            int cBot = gallery == 1 ? 0xFF050303 : (gallery == 2 ? 0xFF01060D : 0xFF020409);
-            mp.setShader(new RadialGradient(w * 0.5f, h * 0.45f, Math.max(w, h) * 0.62f,
-                    new int[]{cTop, cBot, 0xFF000000}, null, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, mp);
-            mp.setShader(null);
-
-            // Smooth submerged dark river stones resting calmly at the corners of the pond
-            float[][] stones = {
-                    {0.15f, 0.72f, 0.085f, 0.048f, -14f},
-                    {0.21f, 0.77f, 0.055f, 0.032f, 8f},
-                    {0.84f, 0.28f, 0.075f, 0.042f, 18f},
-                    {0.88f, 0.70f, 0.095f, 0.054f, -10f}
-            };
-            for (float[] s : stones) {
-                c.save();
-                c.translate(w * s[0], h * s[1]);
-                c.rotate(s[4]);
-                float rx = w * s[2], ry = w * s[3];
-                mp.setShader(new RadialGradient(-rx * 0.25f, -ry * 0.3f, rx * 1.3f,
-                        new int[]{0xFF232B38, 0xFF0D1119, 0xFF04060A}, null, Shader.TileMode.CLAMP));
-                c.drawOval(-rx, -ry, rx, ry, mp);
-                c.restore();
-            }
-            return bmp;
-        }
-
-        private void drawZenRainPond(Canvas canvas, int w, int h, long nowMs) {
-            if (pondBaseBmp != null) canvas.drawBitmap(pondBaseBmp, 0, 0, bmpPaint);
-
-            // Spawn one tranquil luminous raindrop EVERY EXACT SECOND!
-            long curSec = nowMs / 1000L;
-            if (curSec != lastDropSec) {
-                lastDropSec = curSec;
-                // Deterministic golden-angle pond strike points (avoids overlapping the same spot!)
-                double golden = curSec * 2.3999632;
-                float rDist = 0.08f + 0.30f * (float) ((curSec * 37 % 100) / 100.0);
-                ripX[ripNext] = w * (0.50f + (float) Math.cos(golden) * rDist);
-                ripY[ripNext] = h * (0.48f + (float) Math.sin(golden) * rDist * 0.72f);
-                ripStartMs[ripNext] = nowMs;
-                ripNext = (ripNext + 1) % MAX_RIPPLES;
+            // Continuously rotating helical screw blades inside lift column!
+            st.setColor(Color.argb(140, Color.red(accentB), Color.green(accentB), Color.blue(accentB)));
+            st.setStrokeWidth(Ui.uf(4f));
+            float phaseScrew = (float) ((elapsedSec * 1.4) % 1.0);
+            for (int i = -1; i < 11; i++) {
+                float y0 = bot - (i + phaseScrew) * (spanH / 10f);
+                if (y0 < top || y0 > bot) continue;
+                canvas.drawLine(liftX - Ui.uf(18f), y0 + Ui.uf(10f), liftX + Ui.uf(18f), y0 - Ui.uf(10f), st);
             }
 
-            int rippleRgb = gallery == 1 ? 0xFFFFD8A8 : (gallery == 2 ? 0xFF7BE8FF : 0xFFC2DCFF);
+            // ---- 2. Three Tiered Glowing Chime Rails + 360° Vertical Loop-the-Loop ----
+            // Rail 1: top-left -> upper-right (slope down right)
+            float r1x0 = liftX + Ui.uf(24f), r1y0 = top + spanH * 0.08f;
+            float r1x1 = left + spanW * 0.78f, r1y1 = top + spanH * 0.25f;
+            // Rail 2: upper-right -> mid-left (slope down left, passes right through glowing Loop!)
+            float r2x0 = left + spanW * 0.84f, r2y0 = top + spanH * 0.34f;
+            float r2x1 = left + spanW * 0.22f, r2y1 = top + spanH * 0.56f;
+            // Loop-the-loop centered near right-center of Rail 2!
+            float loopCx = left + spanW * 0.56f;
+            float loopCy = top + spanH * 0.35f;
+            float loopR = spanH * 0.135f;
+            // Rail 3: bottom domino deck (left -> right into spring catapult!)
+            float r3x0 = left + spanW * 0.16f, r3y0 = bot - Ui.uf(12f);
+            float r3x1 = left + spanW * 0.88f, r3y1 = bot - Ui.uf(12f);
 
-            // Submerged translucent time numerals glowing softly beneath the water surface!
-            boolean h24 = DateFormat.is24HourFormat(getContext());
-            String tStr = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(new Date(nowMs));
-            float subSwayX = (float) Math.sin(elapsedSec * 0.7) * Ui.uf(4f);
-            txt.setTypeface(Fonts.light());
-            txt.setTextSize(Ui.uf(260f));
-            txt.setTextAlign(Paint.Align.CENTER);
-            Paint.FontMetrics fm = txt.getFontMetrics();
-            float baseY = h * 0.49f - (fm.ascent + fm.descent) * 0.5f;
-            txt.setColor(Color.argb(62, Color.red(rippleRgb), Color.green(rippleRgb), Color.blue(rippleRgb)));
-            canvas.drawText(tStr, w * 0.5f + subSwayX, baseY, txt);
+            drawTrackRail(canvas, r1x0, r1y0, r1x1, r1y1, railCol, accentA);
+            drawTrackRail(canvas, r2x0, r2y0, r2x1, r2y1, railCol, accentA);
+            drawTrackRail(canvas, r3x0, r3y0, r3x1, r3y1, railCol, accentB);
 
-            // Draw expanding 3D elliptical concentric water ripples (with secondary & tertiary echo rings!)
-            float maxRad = Math.min(w, h) * 0.62f;
-            for (int i = 0; i < MAX_RIPPLES; i++) {
-                if (ripStartMs[i] == 0L) continue;
-                float ageSec = (nowMs - ripStartMs[i]) / 1000f;
-                if (ageSec < 0f || ageSec > 6.5f) continue;
+            // Glowing 360° gravity loop ring
+            st.setColor(Color.argb(120, Color.red(railCol), Color.green(railCol), Color.blue(railCol)));
+            st.setStrokeWidth(Ui.uf(8f));
+            canvas.drawCircle(loopCx, loopCy, loopR, st);
+            st.setColor(Color.argb(180, Color.red(accentA), Color.green(accentA), Color.blue(accentA)));
+            st.setStrokeWidth(Ui.uf(2.6f));
+            canvas.drawCircle(loopCx, loopCy, loopR, st);
 
-                float rx0 = ripX[i];
-                float ry0 = ripY[i];
+            // Chime bumper pins at the drop transitions!
+            float bump1X = r1x1 + Ui.uf(26f), bump1Y = r1y1 + Ui.uf(16f);
+            float bump2X = r2x1 - Ui.uf(24f), bump2Y = r2y1 + Ui.uf(24f);
+            drawBumper(canvas, bump1X, bump1Y, accentB);
+            drawBumper(canvas, bump2X, bump2Y, accentA);
 
-                // Initial luminous droplet flash on impact (first 0.35s)
-                if (ageSec < 0.35f) {
-                    float flash = 1f - (ageSec / 0.35f);
-                    p.setShader(new RadialGradient(rx0, ry0, Ui.uf(36f),
-                            new int[]{Color.argb((int) (flash * 220f), 255, 255, 255), 0x00000000},
+            // ---- 3. 12 Cascading Glowing Neon Dominoes along Bottom Track ----
+            // Synchronized cleanly to a 6-second continuous chain-reaction cycle!
+            double cycle6 = (nowMs % 6000L) / 6000.0; // 0..1 every 6 seconds!
+            int domCount = 12;
+            float domStartX = left + spanW * 0.24f;
+            float domEndX = left + spanW * 0.78f;
+            float domW = Ui.uf(11f);
+            float domH = Ui.uf(66f);
+            int curHit = -1;
+
+            for (int i = 0; i < domCount; i++) {
+                float dx = domStartX + (i / (float) (domCount - 1)) * (domEndX - domStartX);
+                // Domino wave sweeps from cycle 0.56 .. 0.82, then smoothly stands back up 0.88 .. 0.98!
+                float triggerT = 0.56f + (i / (float) domCount) * 0.24f;
+                float tiltDeg = 0f;
+                boolean energized = false;
+                if (cycle6 >= triggerT && cycle6 < 0.88) {
+                    float f = Ui.clamp01((float) ((cycle6 - triggerT) / 0.045));
+                    tiltDeg = f * 66f;
+                    energized = true;
+                    if (f > 0.1f && f < 0.65f) curHit = i;
+                } else if (cycle6 >= 0.88) {
+                    float resetF = 1f - Ui.clamp01((float) ((cycle6 - 0.88) / 0.10));
+                    tiltDeg = resetF * 66f;
+                }
+
+                canvas.save();
+                canvas.translate(dx, r3y0 - Ui.uf(4f));
+                canvas.rotate(tiltDeg);
+                int col = energized ? accentB : Color.argb(120, Color.red(accentA), Color.green(accentA), Color.blue(accentA));
+                if (energized) {
+                    p.setShader(new RadialGradient(0, -domH * 0.5f, Ui.uf(32f),
+                            new int[]{Color.argb(115, Color.red(accentB), Color.green(accentB), Color.blue(accentB)), 0x00000000},
                             null, Shader.TileMode.CLAMP));
-                    canvas.drawCircle(rx0, ry0, Ui.uf(36f), p);
+                    canvas.drawCircle(0, -domH * 0.5f, Ui.uf(32f), p);
                     p.setShader(null);
                 }
+                p.setColor(col);
+                canvas.drawRoundRect(-domW * 0.5f, -domH, domW * 0.5f, 0f, Ui.uf(4f), Ui.uf(4f), p);
+                canvas.restore();
+            }
+            if (curHit >= 0 && curHit != lastDominoHit) {
+                lastDominoHit = curHit;
+                float hx = domStartX + (curHit / (float) (domCount - 1)) * (domEndX - domStartX);
+                spawnShock(hx, r3y0 - domH * 0.5f, accentB);
+            } else if (curHit < 0) {
+                lastDominoHit = -1;
+            }
 
-                // 3 harmonic concentric wavefronts per drop
-                for (int ring = 0; ring < 3; ring++) {
-                    float rAge = ageSec - ring * 0.24f;
-                    if (rAge <= 0f) continue;
-                    float frac = rAge / 6.2f;
-                    if (frac >= 1f) continue;
-                    // Physically damped wave expansion (fast at impact, soothingly slows down!)
-                    float ease = 1f - (1f - frac) * (1f - frac);
-                    float radX = ease * maxRad;
-                    float radY = radX * 0.66f; // 3D water-surface perspective foreshortening!
+            // ---- 4. Spring Catapult Arm on Bottom-Right ----
+            float catX = left + spanW * 0.84f;
+            float catY = r3y0 - Ui.uf(6f);
+            float catKick = (cycle6 > 0.80 && cycle6 < 0.90)
+                    ? (float) Math.sin(((cycle6 - 0.80) / 0.10) * Math.PI) * -42f : 0f;
+            canvas.save();
+            canvas.translate(catX, catY);
+            canvas.rotate(catKick);
+            st.setColor(accentB);
+            st.setStrokeWidth(Ui.uf(7f));
+            canvas.drawLine(-Ui.uf(38f), 0, Ui.uf(24f), 0, st);
+            p.setColor(0xFFFFFFFF);
+            canvas.drawCircle(0, 0, Ui.uf(9f), p);
+            canvas.restore();
 
-                    float fade = (1f - frac) * (1f - frac) * (ring == 0 ? 1f : (ring == 1 ? 0.55f : 0.28f));
-                    int alpha = (int) (fade * 175f);
-                    if (alpha <= 2) continue;
-
-                    rectF.set(rx0 - radX, ry0 - radY, rx0 + radX, ry0 + radY);
-                    st.setColor((alpha << 24) | (rippleRgb & 0x00FFFFFF));
-                    st.setStrokeWidth(Ui.uf((ring == 0 ? 3.2f : 1.8f) * (1f - frac * 0.55f)));
-                    canvas.drawOval(rectF, st);
+            // ---- 5. Animate 6 Continuous Luminous Marbles Flowing Through the Entire Machine! ----
+            // Each marble is staggered by 1.0 second -> constant, hypnotic, multi-stage chain reaction!
+            for (int m = 0; m < 6; m++) {
+                float u = (float) (((nowMs + m * 1000L) % 6000L) / 6000.0);
+                float mx, my;
+                if (u < 0.16f) {
+                    // Stage A: Rising up Archimedes spiral lift!
+                    float f = u / 0.16f;
+                    mx = liftX + (float) Math.sin(f * Math.PI * 6f) * Ui.uf(8f);
+                    my = bot - f * (bot - r1y0);
+                } else if (u < 0.34f) {
+                    // Stage B: Rolling down Upper Chime Rail 1!
+                    float f = (u - 0.16f) / 0.18f;
+                    float acc = f * f * 0.45f + f * 0.55f;
+                    mx = r1x0 + (r1x1 - r1x0) * acc;
+                    my = r1y0 + (r1y1 - r1y0) * acc - Ui.uf(14f);
+                } else if (u < 0.38f) {
+                    // Stage C: Bouncing off Bumper 1 onto Rail 2!
+                    float f = (u - 0.34f) / 0.04f;
+                    if (f < 0.15f && m == 0) spawnShock(bump1X, bump1Y, accentB);
+                    mx = r1x1 + (r2x0 - r1x1) * f;
+                    my = r1y1 + (r2y0 - r1y1) * f - (float) Math.sin(f * Math.PI) * Ui.uf(34f);
+                } else if (u < 0.56f) {
+                    // Stage D: Racing down Rail 2 + 360° Gravity Loop-the-Loop!
+                    float f = (u - 0.38f) / 0.18f;
+                    if (f > 0.32f && f < 0.66f) {
+                        float lf = (f - 0.32f) / 0.34f;
+                        double la = Math.PI * 0.5 - lf * Math.PI * 2.0;
+                        mx = loopCx + (float) Math.cos(la) * (loopR - Ui.uf(12f));
+                        my = loopCy + (float) Math.sin(la) * (loopR - Ui.uf(12f));
+                    } else {
+                        float tf = f < 0.32f ? (f / 0.32f) * 0.48f : (0.52f + ((f - 0.66f) / 0.34f) * 0.48f);
+                        mx = r2x0 + (r2x1 - r2x0) * tf;
+                        my = r2y0 + (r2y1 - r2y0) * tf - Ui.uf(14f);
+                    }
+                } else if (u < 0.82f) {
+                    // Stage E: Dropping off Bumper 2 & triggering the 12-Domino Chain Reaction!
+                    float f = (u - 0.56f) / 0.26f;
+                    if (f < 0.05f && m == 0) spawnShock(bump2X, bump2Y, accentA);
+                    mx = r3x0 + (catX - r3x0) * f;
+                    my = r3y0 - Ui.uf(15f);
+                } else {
+                    // Stage F: High-arc luminous Catapult Launch back into the Spiral Lift!
+                    float f = (u - 0.82f) / 0.18f;
+                    mx = catX + (liftX - catX) * f;
+                    float arc = (float) Math.sin(f * Math.PI) * spanH * 0.42f;
+                    my = catY - arc;
                 }
+                drawGlowMarble(canvas, mx, my, Ui.uf(13f), (m % 2 == 0) ? accentA : accentB);
+            }
+
+            // ---- 6. Expanding Luminous Shockwave Rings on Every Impact ----
+            for (int i = 0; i < MAX_SHOCKS; i++) {
+                if (shockAge[i] > 1.2f) continue;
+                shockAge[i] += dt;
+                float f = Ui.clamp01(shockAge[i] / 0.95f);
+                float r = Ui.uf(12f + 78f * (1f - (1f - f) * (1f - f)));
+                int a = (int) ((1f - f) * (1f - f) * 200f);
+                st.setColor((a << 24) | (shockCol[i] & 0x00FFFFFF));
+                st.setStrokeWidth(Ui.uf(3.5f * (1f - f * 0.6f)));
+                canvas.drawCircle(shockX[i], shockY[i], r, st);
+            }
+
+            // ---- 7. Central 60-Second Kinetic Energy Charge Gauge ----
+            float secFrac = (nowMs % 60000L) / 60000f;
+            float gx = w * 0.50f - Ui.uf(170f);
+            float gy = bot + Ui.uf(36f);
+            p.setColor(0x28FFFFFF);
+            canvas.drawRoundRect(gx, gy, gx + Ui.uf(340f), gy + Ui.uf(6f), Ui.uf(3f), Ui.uf(3f), p);
+            p.setShader(new LinearGradient(gx, gy, gx + Ui.uf(340f), gy,
+                    new int[]{accentA, accentB}, null, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(gx, gy, gx + Ui.uf(340f) * secFrac, gy + Ui.uf(6f), Ui.uf(3f), Ui.uf(3f), p);
+            p.setShader(null);
+        }
+
+        private void spawnShock(float x, float y, int col) {
+            shockX[shockNext] = x;
+            shockY[shockNext] = y;
+            shockAge[shockNext] = 0f;
+            shockCol[shockNext] = col;
+            shockNext = (shockNext + 1) % MAX_SHOCKS;
+        }
+
+        private void drawTrackRail(Canvas c, float x0, float y0, float x1, float y1, int body, int glow) {
+            st.setColor(Color.argb(55, Color.red(glow), Color.green(glow), Color.blue(glow)));
+            st.setStrokeWidth(Ui.uf(14f));
+            c.drawLine(x0, y0, x1, y1, st);
+            st.setColor(body);
+            st.setStrokeWidth(Ui.uf(6f));
+            c.drawLine(x0, y0, x1, y1, st);
+            st.setColor(Color.argb(190, Color.red(glow), Color.green(glow), Color.blue(glow)));
+            st.setStrokeWidth(Ui.uf(2.2f));
+            c.drawLine(x0, y0 - Ui.uf(2f), x1, y1 - Ui.uf(2f), st);
+        }
+
+        private void drawBumper(Canvas c, float x, float y, int col) {
+            p.setShader(new RadialGradient(x, y, Ui.uf(26f),
+                    new int[]{Color.argb(120, Color.red(col), Color.green(col), Color.blue(col)), 0x00000000},
+                    null, Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, Ui.uf(26f), p);
+            p.setShader(null);
+            p.setColor(col);
+            c.drawCircle(x, y, Ui.uf(11f), p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(x, y, Ui.uf(5f), p);
+        }
+
+        private void drawGlowMarble(Canvas c, float x, float y, float r, int col) {
+            p.setShader(new RadialGradient(x, y, r * 2.6f,
+                    new int[]{Color.argb(135, Color.red(col), Color.green(col), Color.blue(col)), 0x00000000},
+                    null, Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, r * 2.6f, p);
+            p.setShader(new RadialGradient(x - r * 0.35f, y - r * 0.35f, r * 1.35f,
+                    new int[]{0xFFFFFFFF, col, 0xFF101828}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, r, p);
+            p.setShader(null);
+        }
+
+        // ==============================================================
+        // 2. GARGANTUA BLACK HOLE VORTEX (Interstellar Sci-Fi Chronometer!)
+        // ==============================================================
+
+        private void drawGargantuaVortex(Canvas canvas, int w, int h, long nowMs) {
+            if (cosmosBgBmp != null) canvas.drawBitmap(cosmosBgBmp, 0, 0, bmpPaint);
+
+            float cx = w * 0.50f;
+            float cy = h * 0.48f;
+            float holeR = Math.min(w, h) * 0.21f;
+            float diskRx = w * 0.44f;
+            float diskRy = h * 0.115f;
+
+            int hotCol = gallery == 2 ? 0xFF7CF7FF : 0xFFFFF4D4;
+            int midCol = gallery == 2 ? 0xFF7B4BFF : (gallery == 1 ? 0xFFFF5E2B : 0xFFFF9638);
+            int deepCol = gallery == 2 ? 0xFF220E58 : 0xFF7A1C0E;
+
+            float sec = cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f;
+            float secPulse = 0.5f + 0.5f * (float) Math.sin(sec * Math.PI * 2.0);
+            float t = (float) elapsedSec;
+
+            // Wide relativistic bloom
+            p.setShader(new RadialGradient(cx, cy, w * 0.48f,
+                    new int[]{Color.argb(150, Color.red(midCol), Color.green(midCol), Color.blue(midCol)),
+                            Color.argb(60, Color.red(deepCol), Color.green(deepCol), Color.blue(deepCol)),
+                            0x00000000},
+                    new float[]{0.12f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawCircle(cx, cy, w * 0.48f, p);
+            p.setShader(null);
+
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.rotate(-8f);
+
+            // Subtle pulsing relativistic polar jets shooting up & down synced to every second!
+            float jetH = h * (0.44f + 0.04f * secPulse);
+            p.setShader(new LinearGradient(0, -jetH, 0, jetH,
+                    new int[]{0x00000000, Color.argb((int) (40 + 45 * secPulse), Color.red(hotCol), Color.green(hotCol), Color.blue(hotCol)),
+                            0x00000000},
+                    new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(-Ui.uf(16f), -jetH, Ui.uf(16f), jetH, p);
+            p.setShader(null);
+
+            // Gravitationally lensed Einstein Halo Rings (back side of disk bent above & below!)
+            for (int i = 0; i < 8; i++) {
+                float f = i / 7f;
+                float r = holeR * (1.04f + f * 0.48f + 0.015f * secPulse);
+                int col = lerpColor(hotCol, deepCol, f);
+                int a = (int) ((1f - f) * (1f - f) * 205f);
+                st.setColor((a << 24) | (col & 0x00FFFFFF));
+                st.setStrokeWidth(Ui.uf(16f * (1f - f * 0.5f)));
+                canvas.drawCircle(0, 0, r, st);
+            }
+
+            // Back half of equatorial accretion disk + back-half spiraling plasma particles!
+            drawAccretionArcs(canvas, holeR, diskRx, diskRy, hotCol, midCol, deepCol, true);
+            drawBlackHoleParticles(canvas, holeR, diskRx, diskRy, hotCol, midCol, t, true);
+
+            // Pitch-black Event Horizon singularity sphere
+            p.setShader(new RadialGradient(0, 0, holeR * 1.03f,
+                    new int[]{0xFF000000, 0xFF000000, 0xFF08050E, 0x00000000},
+                    new float[]{0f, 0.90f, 0.97f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawCircle(0, 0, holeR * 1.03f, p);
+            p.setShader(null);
+
+            // Blazing Photon Ring + Live 60-Second Relativistic Sweep Arc!
+            st.setColor(Color.argb(120, Color.red(hotCol), Color.green(hotCol), Color.blue(hotCol)));
+            st.setStrokeWidth(Ui.uf(4.0f));
+            canvas.drawCircle(0, 0, holeR * 0.99f, st);
+
+            rectF.set(-holeR * 1.06f, -holeR * 1.06f, holeR * 1.06f, holeR * 1.06f);
+            st.setColor(0xFFFFFFFF);
+            st.setStrokeWidth(Ui.uf(5.2f));
+            canvas.drawArc(rectF, -90f, sec * 6f, false, st);
+
+            // Front half of blazing accretion disk + approaching Doppler-bright plasma particles!
+            drawAccretionArcs(canvas, holeR, diskRx, diskRy, hotCol, midCol, deepCol, false);
+            drawBlackHoleParticles(canvas, holeR, diskRx, diskRy, hotCol, midCol, t, false);
+
+            canvas.restore();
+        }
+
+        private void drawAccretionArcs(Canvas c, float holeR, float diskRx, float diskRy,
+                                       int hotCol, int midCol, int deepCol, boolean backHalf) {
+            for (int i = 0; i < 14; i++) {
+                float f = i / 13f;
+                float rx = holeR * 1.14f + (diskRx - holeR * 1.14f) * f;
+                float ry = holeR * 0.24f + (diskRy - holeR * 0.24f) * f;
+                int col = f < 0.45f ? lerpColor(hotCol, midCol, f / 0.45f)
+                        : lerpColor(midCol, deepCol, (f - 0.45f) / 0.55f);
+                int a = (int) ((1f - f * 0.76f) * (backHalf ? 150f : 220f));
+                st.setColor((a << 24) | (col & 0x00FFFFFF));
+                st.setStrokeWidth(Ui.uf(14f * (1f - f * 0.45f)));
+                rectF.set(-rx, -ry, rx, ry);
+                c.drawArc(rectF, backHalf ? 180f : -6f, backHalf ? 180f : 192f, false, st);
+            }
+        }
+
+        private void drawBlackHoleParticles(Canvas c, float holeR, float diskRx, float diskRy,
+                                            int hotCol, int midCol, float t, boolean backHalf) {
+            for (int i = 0; i < BH_PARTICLES; i++) {
+                float ang = bhAngle[i] + t * bhSpeed[i];
+                float sinA = (float) Math.sin(ang);
+                if (backHalf ? (sinA >= 0f) : (sinA < 0f)) continue;
+
+                // Particles gently spiral inward then respawn on outer edge
+                float rFrac = bhOrbit[i] - ((t * 0.045f + i * 0.013f) % 0.72f);
+                if (rFrac < 0.04f) rFrac += 0.72f;
+                float rx = holeR * 1.08f + (diskRx - holeR * 1.08f) * rFrac;
+                float ry = holeR * 0.22f + (diskRy - holeR * 0.22f) * rFrac;
+
+                float x = (float) Math.cos(ang) * rx;
+                float y = sinA * ry + bhLayer[i] * Ui.uf(14f);
+
+                // Relativistic Doppler beaming: left approaching side blazes hotter!
+                float doppler = 0.45f + 0.55f * Math.max(0f, -(float) Math.cos(ang));
+                int col = lerpColor(midCol, hotCol, doppler);
+                int a = (int) (doppler * (1f - rFrac * 0.45f) * 235f);
+                p.setColor((a << 24) | (col & 0x00FFFFFF));
+                c.drawCircle(x, y, Ui.uf(bhSize[i]), p);
             }
         }
 
         // ==============================================================
-        // 4. QLOCKTWO ARCHITECTURAL WORD MONOLITH ($43,500 Luxury Wall Clock)
+        // 3. ASTRAL ELDRITCH CHRONO-RINGS (Doctor Strange Arcane Mandalas!)
         // ==============================================================
 
-        private final String[] QLOCK_ROWS = {
-                "ITLISASAMPM",
-                "ACQUARTERDC",
-                "TWENTYFIVEX",
-                "HALFSTENFTO",
-                "PASTERUNINE",
-                "ONESIXTHREE",
-                "FOURFIVETWO",
-                "EIGHTELEVEN",
-                "SEVENTWELVE",
-                "TENSEOCLOCK"
-        };
+        private void drawEldritchChronoRings(Canvas canvas, int w, int h, long nowMs) {
+            if (cosmosBgBmp != null) canvas.drawBitmap(cosmosBgBmp, 0, 0, bmpPaint);
 
-        private Bitmap bakeQlockSlab(int w, int h) {
-            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(bmp);
-            Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            sp.setStyle(Paint.Style.STROKE);
+            float cx = w * 0.50f;
+            float cy = h * 0.48f;
+            float R = Math.min(w, h) * 0.415f;
 
-            int bg0 = gallery == 1 ? 0xFF0E0907 : (gallery == 2 ? 0xFF050A14 : 0xFF06070A);
-            c.drawColor(bg0);
-
-            float side = Math.min(w, h) * 0.78f;
-            float left = (w - side) * 0.5f;
-            float top = (h - side) * 0.48f;
-            float cr = Ui.uf(16f);
-
-            // Deep floating museum gallery shadow
-            mp.setColor(0xB8000000);
-            c.drawRoundRect(left + Ui.uf(8f), top + Ui.uf(24f), left + side + Ui.uf(8f), top + side + Ui.uf(28f), cr, cr, mp);
-
-            // Brushed architectural slab (Raw Obsidian / Oxidized Bronze / Dark Titanium)
-            int sTop = gallery == 1 ? 0xFF332318 : (gallery == 2 ? 0xFF1A2538 : 0xFF1E2128);
-            int sBot = gallery == 1 ? 0xFF180F0A : (gallery == 2 ? 0xFF0B111C : 0xFF0E1015);
-            mp.setShader(new LinearGradient(left, top, left + side, top + side,
-                    new int[]{sTop, sBot}, null, Shader.TileMode.CLAMP));
-            c.drawRoundRect(left, top, left + side, top + side, cr, cr, mp);
-            mp.setShader(null);
-
-            // Subtle brushed hairline rim
-            sp.setShader(new LinearGradient(left, top, left, top + side,
-                    new int[]{0x55FFFFFF, 0x10FFFFFF, 0x28000000}, null, Shader.TileMode.CLAMP));
-            sp.setStrokeWidth(Ui.uf(2f));
-            c.drawRoundRect(left + 1f, top + 1f, left + side - 1f, top + side - 1f, cr, cr, sp);
-            return bmp;
-        }
-
-        private void drawQlocktwo(Canvas canvas, int w, int h, long nowMs) {
-            if (qlockSlabBmp != null) canvas.drawBitmap(qlockSlabBmp, 0, 0, bmpPaint);
-
-            float side = Math.min(w, h) * 0.78f;
-            float left = (w - side) * 0.5f;
-            float top = (h - side) * 0.48f;
-
-            // Subtle 60-second diagonal breathing gallery light sheen sweeping across the monolith!
-            float secFrac = (nowMs % 60000L) / 60000f;
-            float sheenX = left + side * (secFrac * 1.4f - 0.2f);
-            p.setShader(new LinearGradient(sheenX - side * 0.25f, top, sheenX + side * 0.25f, top + side,
-                    new int[]{0x00FFFFFF, 0x12FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(left, top, left + side, top + side, Ui.uf(16f), Ui.uf(16f), p);
-            p.setShader(null);
+            int fireGold = gallery == 2 ? 0xFF42F5FF : 0xFFFFB84C;
+            int brightCore = gallery == 2 ? 0xFFE6FCFF : 0xFFFFF2C2;
+            int arcaneEdge = gallery == 2 ? 0xFFA855F7 : 0xFFFF5E26;
 
             int hr = cal.get(Calendar.HOUR);
             int mn = cal.get(Calendar.MINUTE);
-            boolean[][] lit = qlockMatrix(hr, mn);
-            int extraMins = mn % 5; // 0..4 corner minute jewels!
+            float exactSec = cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f;
+            float exactMin = mn + exactSec / 60f;
+            float exactHr = hr + exactMin / 60f;
+            float t = (float) elapsedSec;
 
-            float pad = side * 0.13f;
-            float stepX = (side - 2f * pad) / 10f;
-            float stepY = (side - 2f * pad) / 9f;
+            // Warm fiery mystic aura behind the mandala
+            p.setShader(new RadialGradient(cx, cy, R * 1.35f,
+                    new int[]{Color.argb(68, Color.red(fireGold), Color.green(fireGold), Color.blue(fireGold)),
+                            Color.argb(28, Color.red(arcaneEdge), Color.green(arcaneEdge), Color.blue(arcaneEdge)),
+                            0x00000000}, null, Shader.TileMode.CLAMP));
+            canvas.drawCircle(cx, cy, R * 1.35f, p);
+            p.setShader(null);
 
-            int glowRgb = gallery == 1 ? 0xFFFFE4BA : (gallery == 2 ? 0xFFD4ECFF : 0xFFFFFFFF);
-            int dimCol = gallery == 1 ? 0x26D9B896 : 0x22FFFFFF;
+            // 1. Outer Counter-Rotating Sacred Geometry Shield (12-point arcane star + inscribed ticks)
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.rotate(-t * 9f);
+            drawArcanePolygon(canvas, R * 0.94f, 6, 0f, fireGold, 115, 2.4f);
+            drawArcanePolygon(canvas, R * 0.94f, 6, 30f, arcaneEdge, 95, 2.0f);
+            // Outer runic circle ticks
+            for (int i = 0; i < 60; i++) {
+                double a = Math.toRadians(i * 6.0);
+                boolean major = (i % 5 == 0);
+                st.setColor(Color.argb(major ? 195 : 85, Color.red(brightCore), Color.green(brightCore), Color.blue(brightCore)));
+                st.setStrokeWidth(Ui.uf(major ? 2.6f : 1.3f));
+                canvas.drawLine((float) Math.cos(a) * R * (major ? 0.94f : 0.97f),
+                        (float) Math.sin(a) * R * (major ? 0.94f : 0.97f),
+                        (float) Math.cos(a) * R * 1.02f, (float) Math.sin(a) * R * 1.02f, st);
+            }
+            canvas.restore();
 
+            // 2. Middle Interlocking Rotating Square Mandalas (Octagram)
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.rotate(t * 14f);
+            drawArcanePolygon(canvas, R * 0.68f, 4, 0f, brightCore, 150, 2.6f);
+            drawArcanePolygon(canvas, R * 0.68f, 4, 45f, fireGold, 130, 2.2f);
+            canvas.restore();
+
+            // 3. Inner Fast-Spinning Arcane Core Ring
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.rotate(-t * 26f);
+            drawArcanePolygon(canvas, R * 0.42f, 3, 0f, brightCore, 145, 2.2f);
+            drawArcanePolygon(canvas, R * 0.42f, 3, 180f, arcaneEdge, 125, 2.0f);
+            canvas.restore();
+
+            // Base concentric spell circles
+            st.setColor(Color.argb(145, Color.red(fireGold), Color.green(fireGold), Color.blue(fireGold)));
+            st.setStrokeWidth(Ui.uf(3.2f));
+            canvas.drawCircle(cx, cy, R * 1.02f, st);
+            canvas.drawCircle(cx, cy, R * 0.72f, st);
+            canvas.drawCircle(cx, cy, R * 0.44f, st);
+
+            // ---- UNMISTAKABLE H / M / S ARCANE PROGRESS ARCS & GLOWING RUNE POINTERS ----
+            // Hour Arc (Inner Ring R*0.44)
+            drawSpellArcAndNode(canvas, cx, cy, R * 0.44f, exactHr * 30f, brightCore, 6.0f, 12f);
+            // Minute Arc (Middle Ring R*0.72)
+            drawSpellArcAndNode(canvas, cx, cy, R * 0.72f, exactMin * 6f, fireGold, 5.0f, 11f);
+            // Second Arc (Outer Ring R*1.02 + Flying Eldritch Spark Burst!)
+            drawSpellArcAndNode(canvas, cx, cy, R * 1.02f, exactSec * 6f, arcaneEdge, 4.2f, 14f);
+
+            // Cascading Eldritch Sparks trailing behind the Second Node!
+            double secRad = Math.toRadians(exactSec * 6.0 - 90.0);
+            for (int i = 0; i < 24; i++) {
+                double a = secRad - i * 0.045;
+                float jitter = (float) Math.sin(t * 9f + i * 2.3f) * Ui.uf(10f);
+                float sx = cx + (float) Math.cos(a) * (R * 1.02f + jitter);
+                float sy = cy + (float) Math.sin(a) * (R * 1.02f + jitter);
+                float f = 1f - (i / 24f);
+                p.setColor(Color.argb((int) (f * f * 225f),
+                        Color.red(brightCore), Color.green(brightCore), Color.blue(brightCore)));
+                canvas.drawCircle(sx, sy, Ui.uf(1.5f + 4.2f * f), p);
+            }
+
+            // Crisp luminous time readout at the serene center of the Eldritch shield
+            boolean h24 = DateFormat.is24HourFormat(getContext());
+            String tStr = new SimpleDateFormat(h24 ? "HH:mm" : "h:mm", Locale.getDefault()).format(new Date(nowMs));
+            txt.setTypeface(Fonts.displayBold());
+            txt.setTextSize(Ui.uf(118f));
             txt.setTextAlign(Paint.Align.CENTER);
-            txt.setTextSize(side * 0.047f);
+            txt.setColor(brightCore);
             Paint.FontMetrics fm = txt.getFontMetrics();
-            float yOff = -(fm.ascent + fm.descent) * 0.5f;
-
-            for (int r = 0; r < 10; r++) {
-                String rowStr = QLOCK_ROWS[r];
-                float cy = top + pad + r * stepY;
-                for (int col = 0; col < 11; col++) {
-                    float cx = left + pad + col * stepX;
-                    String ch = String.valueOf(rowStr.charAt(col));
-                    if (lit[r][col]) {
-                        // Soft volumetric backlight bloom behind each active laser-cut letter!
-                        p.setShader(new RadialGradient(cx, cy, stepX * 0.72f,
-                                new int[]{Color.argb(66, Color.red(glowRgb), Color.green(glowRgb), Color.blue(glowRgb)),
-                                        0x00000000}, null, Shader.TileMode.CLAMP));
-                        canvas.drawCircle(cx, cy, stepX * 0.72f, p);
-                        p.setShader(null);
-
-                        txt.setTypeface(Fonts.semibold());
-                        txt.setColor(glowRgb);
-                        canvas.drawText(ch, cx, cy + yOff, txt);
-                    } else {
-                        txt.setTypeface(Fonts.light());
-                        txt.setColor(dimCol);
-                        canvas.drawText(ch, cx, cy + yOff, txt);
-                    }
-                }
-            }
-
-            // 4 precision corner minute jewels (top-left, top-right, bottom-right, bottom-left)
-            float jPad = side * 0.052f;
-            float[][] corners = {
-                    {left + jPad, top + jPad},
-                    {left + side - jPad, top + jPad},
-                    {left + side - jPad, top + side - jPad},
-                    {left + jPad, top + side - jPad}
-            };
-            for (int i = 0; i < 4; i++) {
-                boolean on = (i < extraMins);
-                if (on) {
-                    p.setShader(new RadialGradient(corners[i][0], corners[i][1], Ui.uf(16f),
-                            new int[]{Color.argb(120, Color.red(glowRgb), Color.green(glowRgb), Color.blue(glowRgb)),
-                                    0x00000000}, null, Shader.TileMode.CLAMP));
-                    canvas.drawCircle(corners[i][0], corners[i][1], Ui.uf(16f), p);
-                    p.setShader(null);
-                    p.setColor(glowRgb);
-                } else {
-                    p.setColor(dimCol);
-                }
-                canvas.drawCircle(corners[i][0], corners[i][1], Ui.uf(4.2f), p);
-            }
+            canvas.drawText(tStr, cx, cy - (fm.ascent + fm.descent) * 0.5f, txt);
         }
 
-        private boolean[][] qlockMatrix(int hour12, int minute) {
-            boolean[][] m = new boolean[10][11];
-            mark(m, 0, 0, 2); // IT
-            mark(m, 0, 3, 2); // IS
-
-            int bucket = (minute / 5) * 5;
-            int displayHour = hour12 % 12;
-            if (bucket >= 35) displayHour = (displayHour + 1) % 12;
-
-            switch (bucket) {
-                case 0:
-                    mark(m, 9, 5, 6); // OCLOCK
-                    break;
-                case 5:
-                    mark(m, 2, 6, 4); // FIVE
-                    mark(m, 4, 0, 4); // PAST
-                    break;
-                case 10:
-                    mark(m, 3, 5, 3); // TEN
-                    mark(m, 4, 0, 4); // PAST
-                    break;
-                case 15:
-                    mark(m, 1, 0, 1); // A
-                    mark(m, 1, 2, 7); // QUARTER
-                    mark(m, 4, 0, 4); // PAST
-                    break;
-                case 20:
-                    mark(m, 2, 0, 6); // TWENTY
-                    mark(m, 4, 0, 4); // PAST
-                    break;
-                case 25:
-                    mark(m, 2, 0, 10); // TWENTYFIVE
-                    mark(m, 4, 0, 4);  // PAST
-                    break;
-                case 30:
-                    mark(m, 3, 0, 4); // HALF
-                    mark(m, 4, 0, 4); // PAST
-                    break;
-                case 35:
-                    mark(m, 2, 0, 10); // TWENTYFIVE
-                    mark(m, 3, 9, 2);  // TO
-                    break;
-                case 40:
-                    mark(m, 2, 0, 6); // TWENTY
-                    mark(m, 3, 9, 2); // TO
-                    break;
-                case 45:
-                    mark(m, 1, 0, 1); // A
-                    mark(m, 1, 2, 7); // QUARTER
-                    mark(m, 3, 9, 2); // TO
-                    break;
-                case 50:
-                    mark(m, 3, 5, 3); // TEN
-                    mark(m, 3, 9, 2); // TO
-                    break;
-                case 55:
-                    mark(m, 2, 6, 4); // FIVE
-                    mark(m, 3, 9, 2); // TO
-                    break;
-                default:
-                    break;
+        private void drawArcanePolygon(Canvas c, float r, int sides, float startDeg, int col, int alpha, float sw) {
+            path.reset();
+            for (int i = 0; i < sides; i++) {
+                double a = Math.toRadians(startDeg + i * (360.0 / sides));
+                float x = (float) Math.cos(a) * r;
+                float y = (float) Math.sin(a) * r;
+                if (i == 0) path.moveTo(x, y);
+                else path.lineTo(x, y);
             }
-
-            switch (displayHour) {
-                case 0:  mark(m, 8, 5, 6); break; // TWELVE
-                case 1:  mark(m, 5, 0, 3); break; // ONE
-                case 2:  mark(m, 6, 8, 3); break; // TWO
-                case 3:  mark(m, 5, 6, 5); break; // THREE
-                case 4:  mark(m, 6, 0, 4); break; // FOUR
-                case 5:  mark(m, 6, 4, 4); break; // FIVE
-                case 6:  mark(m, 5, 3, 3); break; // SIX
-                case 7:  mark(m, 8, 0, 5); break; // SEVEN
-                case 8:  mark(m, 7, 0, 5); break; // EIGHT
-                case 9:  mark(m, 4, 7, 4); break; // NINE
-                case 10: mark(m, 9, 0, 3); break; // TEN
-                case 11: mark(m, 7, 5, 6); break; // ELEVEN
-                default: break;
-            }
-            return m;
+            path.close();
+            st.setColor((alpha << 24) | (col & 0x00FFFFFF));
+            st.setStrokeWidth(Ui.uf(sw));
+            c.drawPath(path, st);
         }
 
-        private void mark(boolean[][] m, int row, int col, int len) {
-            for (int i = 0; i < len && col + i < 11; i++) m[row][col + i] = true;
+        private void drawSpellArcAndNode(Canvas c, float cx, float cy, float r, float sweepDeg,
+                                         int col, float strokeW, float nodeR) {
+            rectF.set(cx - r, cy - r, cx + r, cy + r);
+            st.setColor(col);
+            st.setStrokeWidth(Ui.uf(strokeW));
+            c.drawArc(rectF, -90f, sweepDeg, false, st);
+
+            double a = Math.toRadians(sweepDeg - 90.0);
+            float nx = cx + (float) Math.cos(a) * r;
+            float ny = cy + (float) Math.sin(a) * r;
+            p.setShader(new RadialGradient(nx, ny, Ui.uf(nodeR * 2.8f),
+                    new int[]{0xFFFFFFFF, Color.argb(175, Color.red(col), Color.green(col), Color.blue(col)), 0x00000000},
+                    null, Shader.TileMode.CLAMP));
+            c.drawCircle(nx, ny, Ui.uf(nodeR * 2.8f), p);
+            p.setShader(null);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(nx, ny, Ui.uf(nodeR * 0.55f), p);
         }
 
-        private int seedNext(int s) {
+        private int nextRand(int s) {
             s ^= s << 13;
             s ^= s >>> 17;
             s ^= s << 5;

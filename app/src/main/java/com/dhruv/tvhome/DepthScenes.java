@@ -7,41 +7,61 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 
 import java.util.Calendar;
 
 /**
- * 8 Cinema-Grade Layered Depth Art Wallpapers painted with real 5-octave Fractal
- * Brownian Motion (fBm), ridged multifractal alpine terrain, atmospheric Rayleigh
- * haze, vertical-ray aurora curtains, rippled water reflections, and backlit
- * volumetric fBm cloud banks.
- *
- * Every layer is baked ONCE on a background thread (low-res noise smoothly upscaled
- * + crisp 1280x720 peaks, stars, and fine grain) so runtime frame cost is near zero.
+ * 8 Insane Purpose-Built Layered Depth Worlds engineered specifically around the giant
+ * stretched iOS 26 Liquid Glass Clock:
+ *   - Every single scene has a dramatic Foreground Layer 2 cutting cleanly across y=32%..56%
+ *     so the giant glass clock rises authentically FROM BEHIND a Black Hole, Cyberpunk
+ *     skyscrapers, Blood Moon spires, Astral Portal ring, or Floating Islands!
+ *   - Every scene exports primary + secondary reactive glass-clock light colors and a
+ *     paired DynamicEffectLayer ambient animation ID.
  */
 final class DepthScenes {
 
+    static final int FX_NONE = 0;
+    static final int FX_BLACK_HOLE = 1;
+    static final int FX_CYBERPUNK = 2;
+    static final int FX_ECLIPSE = 3;
+    static final int FX_PORTAL = 4;
+    static final int FX_AURORA = 5;
+    static final int FX_SKY_ISLANDS = 6;
+    static final int FX_BIOLUM = 7;
+    static final int FX_OBSIDIAN = 8;
+
     static final String[] NAMES = {
-            "Dolomites Mist (Live Sky)",
-            "Velvet Cloud Sea",
-            "Icelandic Aurora & Fjord",
-            "Kyoto Fuji Twilight",
-            "Sahara Golden Dusk",
-            "Deep Space Nebula",
-            "Pacific Moonlight",
-            "Liquid Silk Studio"
+            "Gargantua Black Hole",
+            "Cyberpunk Neo-Tokyo",
+            "Blood Moon Eclipse",
+            "Astral Stargate Portal",
+            "Boreal Aurora & Dolomites",
+            "Floating Sky Islands",
+            "Bioluminescent Abyss",
+            "Liquid Obsidian (App-Reactive)"
     };
 
     static final class Bundle {
         final Bitmap bg;
         final Bitmap fg;
         final Bitmap clouds;
+        final int accentPrimary;
+        final int accentSecondary;
+        final int dynamicFx;
+        final boolean reactsToFocusApp;
 
-        Bundle(Bitmap bg, Bitmap fg, Bitmap clouds) {
+        Bundle(Bitmap bg, Bitmap fg, Bitmap clouds, int accentPrimary, int accentSecondary,
+               int dynamicFx, boolean reactsToFocusApp) {
             this.bg = bg;
             this.fg = fg;
             this.clouds = clouds;
+            this.accentPrimary = accentPrimary;
+            this.accentSecondary = accentSecondary;
+            this.dynamicFx = dynamicFx;
+            this.reactsToFocusApp = reactsToFocusApp;
         }
     }
 
@@ -64,386 +84,513 @@ final class DepthScenes {
         Canvas cf = fg != null ? new Canvas(fg) : null;
         Canvas cc = clouds != null ? new Canvas(clouds) : null;
 
+        int acc1 = 0xFFE8F4FF;
+        int acc2 = 0xFF9AC8FF;
+        int fx = FX_NONE;
+        boolean focusReact = false;
+
         switch (id) {
             case 0:
-                renderDolomitesLive(cb, cf, cc, w, h, cw, now, lat, lon, weatherCloudPct);
+                renderGargantuaBlackHole(cb, cf, cc, w, h, cw);
+                acc1 = 0xFFFFD89B; acc2 = 0xFFFF8C42; fx = FX_BLACK_HOLE;
                 break;
             case 1:
-                renderVelvetCloudSea(cb, cf, cc, w, h, cw);
+                renderCyberpunkTokyo(cb, cf, cc, w, h, cw);
+                acc1 = 0xFF56F0FF; acc2 = 0xFFFF4DE3; fx = FX_CYBERPUNK;
                 break;
             case 2:
-                renderIcelandicAurora(cb, cf, cc, w, h, cw);
+                renderBloodMoonEclipse(cb, cf, cc, w, h, cw);
+                acc1 = 0xFFFF9671; acc2 = 0xFFFF3860; fx = FX_ECLIPSE;
                 break;
             case 3:
-                renderKyotoFuji(cb, cf, cc, w, h, cw);
+                renderAstralPortal(cb, cf, cc, w, h, cw);
+                acc1 = 0xFF7CF7FF; acc2 = 0xFF4F8CFF; fx = FX_PORTAL;
                 break;
             case 4:
-                renderSaharaDusk(cb, cf, cc, w, h, cw);
+                renderBorealAurora(cb, cf, cc, w, h, cw);
+                acc1 = 0xFF6BFFCE; acc2 = 0xFFA47BFF; fx = FX_AURORA;
                 break;
             case 5:
-                renderDeepSpaceNebula(cb, cf, cc, w, h, cw);
+                renderFloatingSkyIslands(cb, cf, cc, w, h, cw);
+                acc1 = 0xFFFFD5A8; acc2 = 0xFFE882B4; fx = FX_SKY_ISLANDS;
                 break;
             case 6:
-                renderPacificMoonlight(cb, cf, cc, w, h, cw);
+                renderBioluminescentAbyss(cb, cf, cc, w, h, cw);
+                acc1 = 0xFF4FFFE8; acc2 = 0xFF1E90FF; fx = FX_BIOLUM;
                 break;
             default:
-                renderLiquidSilk(cb, cf, cc, w, h, cw);
+                renderLiquidObsidian(cb, cf, cc, w, h, cw);
+                acc1 = 0xFFE8F2FF; acc2 = 0xFF7B9CFF; fx = FX_OBSIDIAN; focusReact = true;
                 break;
         }
 
         finishCinematicBg(bg, 0x9E3779B1 ^ (id * 104729));
-        return new Bundle(bg, fg, clouds);
+        return new Bundle(bg, fg, clouds, acc1, acc2, fx, focusReact);
     }
 
-    /** Soft volumetric fBm atmospheric mist layer for real UHD / custom photos. */
     static Bitmap generatePhotoMist(int w, int h) {
         int cw = Math.round(w * 1.24f);
         return renderFbmCloudBand(cw, h, 0.25f, 0.50f,
-                0xFFEAF2FF, 0xFF7B94BA, 0.42f, 4123);
+                0xFFEAF2FF, 0xFF7B94BA, 0.36f, 4123);
     }
 
-    // ================================================================== Scene 0: Dolomites Mist (Live Sky)
-    private static void renderDolomitesLive(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw,
-                                            Calendar now, double lat, double lon, int weatherCloudPct) {
-        Daylight.SkyState s = Daylight.compute(now, lat, lon);
-        Daylight.drawSky(cb, w, h, s);
+    // ================================================================== 0. GARGANTUA BLACK HOLE
+    private static void renderGargantuaBlackHole(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+        cb.drawColor(0xFF020206);
 
-        if (s.night > 0.12f) {
-            drawStarfield(cb, w, h, 260, 0.52f, s.night, 7711);
+        // Deep subtle gravitational space dust nebula behind Gargantua
+        Bitmap neb = renderCosmicNebula(w, h, 0xFF3A1A0E, 0xFF16102B, 9001);
+        cb.drawBitmap(neb, 0, 0, null);
+        neb.recycle();
+        drawStarfield(cb, w, h, 340, 0.78f, 1f, 9011);
+
+        float cx = w * 0.50f;
+        float cy = h * 0.52f;
+        float holeR = h * 0.205f;
+        float diskRx = w * 0.44f;
+        float diskRy = h * 0.088f;
+
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
+        st.setStyle(Paint.Style.STROKE);
+
+        // Wide relativistic orange-amber bloom lighting up the entire cosmos behind the glass clock!
+        p.setShader(new RadialGradient(cx, cy, w * 0.48f,
+                new int[]{0xBBFFAE4C, 0x58E85D1A, 0x1E6A2044, 0x00000000},
+                new float[]{0f, 0.28f, 0.58f, 1f}, Shader.TileMode.CLAMP));
+        cb.drawCircle(cx, cy, w * 0.48f, p);
+        p.setShader(null);
+
+        // Upper & lower gravitationally lensed Einstein Halo Arcs (warped back-side of accretion disk!)
+        cb.save();
+        cb.translate(cx, cy);
+        cb.rotate(-6.5f);
+        for (int i = 0; i < 9; i++) {
+            float f = i / 8f;
+            float r = holeR * (1.03f + f * 0.52f);
+            int col = Daylight.lerp(0xFFFFF4D6, 0xFFCC4A10, f);
+            int a = (int) ((1f - f) * (1f - f) * 210f);
+            st.setColor((a << 24) | (col & 0x00FFFFFF));
+            st.setStrokeWidth(h * (0.018f * (1f - f * 0.55f)));
+            cb.drawCircle(0, 0, r, st);
         }
+        // Back-half of equatorial swirling accretion disk (behind the Event Horizon)
+        for (int i = 0; i < 16; i++) {
+            float f = i / 15f;
+            float rx = holeR * 1.15f + (diskRx - holeR * 1.15f) * f;
+            float ry = holeR * 0.24f + (diskRy - holeR * 0.24f) * f;
+            int col = Daylight.lerp(0xFFFFF6DC, 0xFF9C2E0C, f);
+            int a = (int) ((1f - f * 0.78f) * 190f);
+            st.setColor((a << 24) | (col & 0x00FFFFFF));
+            st.setStrokeWidth(h * (0.020f * (1f - f * 0.45f)));
+            cb.drawArc(new RectF(-rx, -ry, rx, ry), 180f, 180f, false, st);
+        }
+        cb.restore();
 
-        // High wispy cirrus clouds in the upper sky (behind clock)
-        int cirrusLit = Daylight.lerp(0xFFFFF4E8, 0xFF6B85B0, s.night);
-        int cirrusDark = Daylight.lerp(0xFF8AA8CE, 0xFF1A2844, s.night);
-        Bitmap highCirrus = renderFbmCloudBand(w, h, 0.04f, 0.34f, cirrusLit, cirrusDark, 0.36f, 107);
-        cb.drawBitmap(highCirrus, 0, 0, null);
-        highCirrus.recycle();
-
-        // 3 receding atmospheric alpine ridges (aerial perspective haze gets stronger with distance)
-        int r1Top = Daylight.lerp(0xFF5A7EA6, 0xFF162442, s.night);
-        int r1Bot = Daylight.lerp(0xFF395880, 0xFF0B142A, s.night);
-        drawFractalMountain(cb, w, h, 0.54f, 0.15f, 3.1f, 5, 1101, r1Top, r1Bot, 0x00000000, 0f);
-        drawValleyMist(cb, w, h, 0.48f, 0.66f, Daylight.lerp(0x48DCEBFF, 0x26284070, s.night));
-
-        int r2Top = Daylight.lerp(0xFF345278, 0xFF0E1A33, s.night);
-        int r2Bot = Daylight.lerp(0xFF1B2F4D, 0xFF060C1A, s.night);
-        drawFractalMountain(cb, w, h, 0.61f, 0.17f, 4.2f, 5, 1207, r2Top, r2Bot, 0x33FFFFFF, 0.15f);
-        drawValleyMist(cb, w, h, 0.54f, 0.74f, Daylight.lerp(0x52E6F0FF, 0x2E1F335A, s.night));
-
-        // Foreground hero Dolomite ridge (goes in Layer 2 OVER the lower clock!)
+        // LAYER 2 FOREGROUND: Pitch-black Event Horizon + blazing Front Accretion Ring cutting OVER the lower clock!
         if (cf != null) {
-            int fgTop = Daylight.lerp(0xFF1D3252, 0xFF081022, s.night);
-            int fgBot = Daylight.lerp(0xFF091120, 0xFF03050B, s.night);
-            int rim = Daylight.lerp(0x99FFF2DF, 0x558EB8FF, s.night);
-            drawHeroCenterPeaks(cf, w, h, 0.58f, 0.29f, 5, 1309, fgTop, fgBot, rim);
+            cf.save();
+            cf.translate(cx, cy);
+            cf.rotate(-6.5f);
+
+            // Pitch-black Event Horizon sphere rising cleanly up to y=31.5% (tucking the giant clock behind it!)
+            Paint bh = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bh.setShader(new RadialGradient(0, 0, holeR * 1.03f,
+                    new int[]{0xFF000000, 0xFF000000, 0xFF06040A, 0x00000000},
+                    new float[]{0f, 0.90f, 0.97f, 1f}, Shader.TileMode.CLAMP));
+            cf.drawCircle(0, 0, holeR * 1.03f, bh);
+
+            // Blazing razor-sharp golden Photon Ring right along the Event Horizon rim
+            st.setColor(0xEEFFF5D8);
+            st.setStrokeWidth(h * 0.0055f);
+            cf.drawCircle(0, 0, holeR * 0.99f, st);
+
+            // Front half of swirling glowing equatorial accretion plasma crossing IN FRONT of the black hole!
+            for (int i = 0; i < 18; i++) {
+                float f = i / 17f;
+                float rx = holeR * 1.12f + (diskRx - holeR * 1.12f) * f;
+                float ry = holeR * 0.24f + (diskRy - holeR * 0.24f) * f;
+                int col = Daylight.lerp(0xFFFFF8E2, 0xFFB83A0E, f);
+                int a = (int) ((1f - f * 0.72f) * 235f);
+                st.setColor((a << 24) | (col & 0x00FFFFFF));
+                st.setStrokeWidth(h * (0.022f * (1f - f * 0.45f)));
+                cf.drawArc(new RectF(-rx, -ry, rx, ry), -6f, 192f, false, st);
+            }
+            cf.restore();
         }
 
         if (cc != null) {
-            int cTop = Daylight.lerp(0xFFFFF8F0, 0xFF8AA8D8, s.night);
-            int cBase = Daylight.lerp(0xFF7B9AC2, 0xFF1E3056, s.night);
-            float density = weatherCloudPct >= 0 ? (0.50f + 0.36f * (weatherCloudPct / 100f)) : 0.72f;
-            Bitmap cl = renderFbmCloudBand(cw, h, 0.27f, 0.52f, cTop, cBase, density, 1409);
-            cc.drawBitmap(cl, 0, 0, null);
-            cl.recycle();
+            Bitmap plasmaMist = renderFbmCloudBand(cw, h, 0.36f, 0.64f, 0xFFFFC682, 0xFF5C1E14, 0.42f, 9091);
+            cc.drawBitmap(plasmaMist, 0, 0, null);
+            plasmaMist.recycle();
         }
     }
 
-    // ================================================================== Scene 1: Velvet Cloud Sea
-    private static void renderVelvetCloudSea(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+    // ================================================================== 1. CYBERPUNK NEO-TOKYO
+    private static void renderCyberpunkTokyo(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setDither(true);
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0xFF070A22, 0xFF1A1C4E, 0xFF5C2F64, 0xFFBF646A, 0xFF1B122E},
-                new float[]{0f, 0.28f, 0.56f, 0.76f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0xFF050716, 0xFF14113A, 0xFF33144F, 0xFF0E091E},
+                new float[]{0f, 0.34f, 0.64f, 1f}, Shader.TileMode.CLAMP));
         cb.drawRect(0, 0, w, h, p);
 
-        // Warm sunset afterglow behind cloud sea
-        p.setShader(new RadialGradient(w * 0.50f, h * 0.48f, w * 0.58f,
-                new int[]{0x88FFB98A, 0x42D86A8C, 0x00000000}, new float[]{0f, 0.45f, 1f},
-                Shader.TileMode.CLAMP));
+        // Twin neon city haze blooms (cyan left, electric magenta right)
+        p.setShader(new RadialGradient(w * 0.25f, h * 0.56f, w * 0.44f,
+                new int[]{0x6000E5FF, 0x220077FF, 0x00000000}, null, Shader.TileMode.CLAMP));
+        cb.drawRect(0, 0, w, h, p);
+        p.setShader(new RadialGradient(w * 0.76f, h * 0.52f, w * 0.46f,
+                new int[]{0x66FF2EB2, 0x228A2BE2, 0x00000000}, null, Shader.TileMode.CLAMP));
+        cb.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+
+        // Distant moody storm clouds
+        Bitmap storm = renderFbmCloudBand(w, h, 0.04f, 0.42f, 0xFF6B4C9A, 0xFF12102C, 0.46f, 811);
+        cb.drawBitmap(storm, 0, 0, null);
+        storm.recycle();
+
+        // Distant misty skyline silhouette layer (behind clock)
+        drawSkylineLayer(cb, w, h, 0.50f, 0.24f, 0xFF1A173B, 0xFF0B0A1E, 0x4400E5FF, 0x44FF3CC7, 18, 2001);
+
+        // LAYER 2 FOREGROUND: Sharp dark Neo-Tokyo megatowers & spires rising cleanly OVER the lower clock!
+        if (cf != null) {
+            drawSkylineLayer(cf, w, h, 0.56f, 0.30f, 0xFF0C0E1E, 0xFF05060E, 0xCC00F0FF, 0xCCFF3EC8, 15, 2077);
+        }
+
+        if (cc != null) {
+            Bitmap neonMist = renderFbmCloudBand(cw, h, 0.34f, 0.62f, 0xFF8EF4FF, 0xFF5A1D6E, 0.45f, 2099);
+            cc.drawBitmap(neonMist, 0, 0, null);
+            neonMist.recycle();
+        }
+    }
+
+    private static void drawSkylineLayer(Canvas c, int w, int h, float baseFrac, float maxHFrac,
+                                         int topCol, int botCol, int neonA, int neonB, int count, int seed) {
+        Paint bldg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint win = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int s = seed | 1;
+        float slotW = w / (float) count;
+
+        for (int i = 0; i < count; i++) {
+            s = nextRand(s);
+            float bw = slotW * (0.68f + (((s & 0xFF) / 255f) * 0.52f));
+            float bx = i * slotW - bw * 0.12f;
+            s = nextRand(s);
+            float rndH = ((s & 0xFF) / 255f);
+            // Sculpt hero skyscrapers near left, center-left, center-right to frame & occlude the stretched clock!
+            float xf = (bx + bw * 0.5f) / w;
+            float composition = (xf > 0.30f && xf < 0.72f) ? 1.0f : 0.84f;
+            float bh = h * (0.14f + maxHFrac * (0.35f + 0.65f * rndH) * composition);
+            float topY = h * baseFrac - bh * 0.52f;
+
+            bldg.setShader(new LinearGradient(bx, topY, bx, h,
+                    new int[]{topCol, botCol}, null, Shader.TileMode.CLAMP));
+            c.drawRect(bx, topY, bx + bw, h, bldg);
+            bldg.setShader(null);
+
+            // Tall needle antenna spire on tall megatowers!
+            if (rndH > 0.52f) {
+                float sx = bx + bw * 0.5f;
+                float spireH = h * (0.04f + 0.055f * rndH);
+                win.setColor(0x99A8C5FF);
+                win.setStrokeWidth(Math.max(1.5f, w * 0.0018f));
+                c.drawLine(sx, topY, sx, topY - spireH, win);
+                win.setColor((i % 2 == 0) ? neonB : neonA);
+                c.drawCircle(sx, topY - spireH, Math.max(2f, w * 0.0026f), win);
+            }
+
+            // Crisp neon rooftop accent bar + vertical holographic strips
+            int accent = (i % 2 == 0) ? neonA : neonB;
+            win.setColor(accent);
+            c.drawRect(bx + 2f, topY, bx + bw - 2f, topY + Math.max(2f, h * 0.0045f), win);
+
+            // Illuminated high-rise window grid
+            float wxStep = Math.max(6f, bw / 5f);
+            float wyStep = Math.max(8f, h * 0.018f);
+            for (float wy = topY + wyStep; wy < h * 0.82f; wy += wyStep) {
+                for (float wx = bx + wxStep * 0.5f; wx < bx + bw - wxStep * 0.6f; wx += wxStep) {
+                    s = nextRand(s);
+                    if ((s & 7) < 3) {
+                        int wc = ((s & 15) == 0) ? accent : 0x55E2ECFF;
+                        win.setColor(wc);
+                        c.drawRect(wx, wy, wx + wxStep * 0.42f, wy + wyStep * 0.35f, win);
+                    }
+                }
+            }
+        }
+    }
+
+    // ================================================================== 2. BLOOD MOON ECLIPSE
+    private static void renderBloodMoonEclipse(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setDither(true);
+        p.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{0xFF070206, 0xFF1F0610, 0xFF4C0E18, 0xFF0E0306},
+                new float[]{0f, 0.34f, 0.66f, 1f}, Shader.TileMode.CLAMP));
         cb.drawRect(0, 0, w, h, p);
 
-        drawStarfield(cb, w, h, 160, 0.34f, 0.9f, 2027);
+        drawStarfield(cb, w, h, 240, 0.55f, 0.9f, 3001);
 
-        // Deep glowing lower sea of backlit cumulus clouds
-        Bitmap backSea = renderFbmCloudBand(w, h, 0.42f, 0.98f, 0xFFFFCFB8, 0xFF281942, 0.92f, 2099);
-        cb.drawBitmap(backSea, 0, 0, null);
-        backSea.recycle();
+        // Colossal Crimson-Gold Total Eclipse Corona behind the stretched clock!
+        float ex = w * 0.50f;
+        float ey = h * 0.44f;
+        float eR = h * 0.23f;
+        p.setShader(new RadialGradient(ex, ey, eR * 3.4f,
+                new int[]{0xFFFFB270, 0xBBFF3E4D, 0x448A1026, 0x00000000},
+                new float[]{0.28f, 0.40f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+        cb.drawCircle(ex, ey, eR * 3.4f, p);
+
+        // Dark crimson eclipsed moon disc with blazing diamond-ring corona edge
+        p.setShader(new RadialGradient(ex, ey, eR,
+                new int[]{0xFF160408, 0xFF0B0204, 0xFF3A0912},
+                new float[]{0f, 0.85f, 1f}, Shader.TileMode.CLAMP));
+        cb.drawCircle(ex, ey, eR, p);
+        p.setShader(null);
+
+        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(h * 0.008f);
+        rim.setColor(0xEEFFD296);
+        cb.drawCircle(ex, ey, eR * 1.01f, rim);
+
+        // Distant smoky volcanic ridges
+        drawFractalMountain(cb, w, h, 0.60f, 0.16f, 3.8f, 5, 3101, 0xFF2B0910, 0xFF0D0205, 0x55FF6B5B);
 
         if (cf != null) {
-            // Luminous midground velvet cloud ridge rising smoothly across the lower clock
-            Bitmap midCloud = renderFbmCloudBand(w, h, 0.31f, 0.62f, 0xFFFFE5D4, 0xFF44275E, 0.80f, 2113);
-            cf.drawBitmap(midCloud, 0, 0, null);
-            midCloud.recycle();
+            // Jagged obsidian volcanic spires rising cleanly across the lower clock & eclipse!
+            drawHeroCenterPeaks(cf, w, h, 0.62f, 0.30f, 5, 3187, 0xFF160408, 0xFF050103, 0x99FF8C66);
         }
         if (cc != null) {
-            // High silky drifting backlit cloud wisps veiling the translucent clock digits
-            Bitmap wisps = renderFbmCloudBand(cw, h, 0.24f, 0.48f, 0xFFFFF2E8, 0xFF7B4E8A, 0.64f, 2207);
+            Bitmap ash = renderFbmCloudBand(cw, h, 0.30f, 0.54f, 0xFFFF967A, 0xFF3B0A12, 0.62f, 3229);
+            cc.drawBitmap(ash, 0, 0, null);
+            ash.recycle();
+        }
+    }
+
+    // ================================================================== 3. ASTRAL STARGATE PORTAL
+    private static void renderAstralPortal(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+        cb.drawColor(0xFF030816);
+        Bitmap neb = renderCosmicNebula(w, h, 0xFF0B385A, 0xFF1A1242, 4001);
+        cb.drawBitmap(neb, 0, 0, null);
+        neb.recycle();
+        drawStarfield(cb, w, h, 280, 0.62f, 1f, 4019);
+
+        float cx = w * 0.50f;
+        float cy = h * 0.52f;
+        float ringR = h * 0.34f;
+
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
+        st.setStyle(Paint.Style.STROKE);
+
+        // Ethereal turquoise portal core glow
+        p.setShader(new RadialGradient(cx, cy, ringR * 1.5f,
+                new int[]{0x557CF7FF, 0x262688FF, 0x00000000}, null, Shader.TileMode.CLAMP));
+        cb.drawCircle(cx, cy, ringR * 1.5f, p);
+        p.setShader(null);
+
+        // Upper arc of the colossal ancient stone/metal portal ring (behind the clock)
+        st.setColor(0xFF182A44);
+        st.setStrokeWidth(h * 0.044f);
+        cb.drawCircle(cx, cy, ringR, st);
+        st.setColor(0xCC66F4FF);
+        st.setStrokeWidth(h * 0.008f);
+        cb.drawCircle(cx, cy, ringR - h * 0.020f, st);
+        st.setColor(0x55FFD88C);
+        st.setStrokeWidth(h * 0.004f);
+        cb.drawCircle(cx, cy, ringR + h * 0.022f, st);
+
+        // Distant canyon silhouette
+        drawFractalMountain(cb, w, h, 0.64f, 0.14f, 3.2f, 4, 4111, 0xFF0E2038, 0xFF040A16, 0x4466E8FF);
+
+        // LAYER 2 FOREGROUND: Glowing lower monolith portal arch + misty cliff ridges occluding lower clock!
+        if (cf != null) {
+            // Side cliffs + front arc crossing over the bottom third of the stretched clock
+            drawHeroCenterPeaks(cf, w, h, 0.68f, 0.25f, 5, 4201, 0xFF091628, 0xFF02060E, 0x7776F2FF);
+            // Glowing lower portal energy bridge
+            st.setColor(0xDD8CF8FF);
+            st.setStrokeWidth(h * 0.010f);
+            cf.drawArc(new RectF(cx - ringR, cy - ringR, cx + ringR, cy + ringR), 10f, 160f, false, st);
+        }
+        if (cc != null) {
+            Bitmap mist = renderFbmCloudBand(cw, h, 0.30f, 0.54f, 0xFFA6F8FF, 0xFF143C66, 0.54f, 4333);
+            cc.drawBitmap(mist, 0, 0, null);
+            mist.recycle();
+        }
+    }
+
+    // ================================================================== 4. BOREAL AURORA & DOLOMITES
+    private static void renderBorealAurora(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setDither(true);
+        p.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{0xFF010610, 0xFF041422, 0xFF082636, 0xFF030B14},
+                new float[]{0f, 0.36f, 0.64f, 1f}, Shader.TileMode.CLAMP));
+        cb.drawRect(0, 0, w, h, p);
+
+        drawStarfield(cb, w, h, 300, 0.58f, 1f, 3109);
+        Bitmap aurora = renderVolumetricAurora(w, h, 3203);
+        cb.drawBitmap(aurora, 0, 0, null);
+        aurora.recycle();
+
+        drawFractalMountain(cb, w, h, 0.62f, 0.19f, 4.6f, 5, 3301, 0xFF0F2D3C, 0xFF05131E, 0x4460FFD0);
+        drawRippledLake(cb, w, h, 0.64f, 0xFF062A34, 0xFF020B12, 0x6612F5B4, 3401);
+
+        if (cf != null) {
+            drawHeroCenterPeaks(cf, w, h, 0.63f, 0.31f, 5, 3511, 0xFF071B26, 0xFF02080E, 0x7756FFD4);
+        }
+        if (cc != null) {
+            Bitmap mist = renderFbmCloudBand(cw, h, 0.29f, 0.51f, 0xFF9EFFDF, 0xFF0F3E4E, 0.44f, 3607);
+            cc.drawBitmap(mist, 0, 0, null);
+            mist.recycle();
+        }
+    }
+
+    // ================================================================== 5. FLOATING SKY ISLANDS
+    private static void renderFloatingSkyIslands(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setDither(true);
+        p.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{0xFF0D1138, 0xFF2D2364, 0xFF8C4674, 0xFFEB9878, 0xFF221432},
+                new float[]{0f, 0.25f, 0.52f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        cb.drawRect(0, 0, w, h, p);
+
+        p.setShader(new RadialGradient(w * 0.50f, h * 0.46f, w * 0.56f,
+                new int[]{0x75FFD6A8, 0x35E8759C, 0x00000000}, null, Shader.TileMode.CLAMP));
+        cb.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+
+        drawStarfield(cb, w, h, 140, 0.34f, 0.85f, 5011);
+
+        // Distant floating sky islets
+        drawFloatingIsland(cb, w * 0.22f, h * 0.44f, w * 0.11f, h * 0.16f, 0xFF3E295E, 0xFF1A112E, 5101);
+        drawFloatingIsland(cb, w * 0.78f, h * 0.40f, w * 0.13f, h * 0.19f, 0xFF3E295E, 0xFF1A112E, 5119);
+
+        // Deep glowing lower sea of clouds
+        Bitmap cloudSea = renderFbmCloudBand(w, h, 0.50f, 0.98f, 0xFFFFD8C2, 0xFF2A1842, 0.90f, 5201);
+        cb.drawBitmap(cloudSea, 0, 0, null);
+        cloudSea.recycle();
+
+        // LAYER 2 FOREGROUND: Hero floating cliff monolith + cascading luminous waterfall + sunset cloud deck OVER clock!
+        if (cf != null) {
+            drawFloatingIsland(cf, w * 0.50f, h * 0.46f, w * 0.24f, h * 0.28f, 0xFF2A1D42, 0xFF0E091A, 5303);
+            // Glowing silvery waterfall pouring off the hero island into the cloud sea
+            p.setShader(new LinearGradient(0, h * 0.42f, 0, h * 0.80f,
+                    new int[]{0xCCFFE8D6, 0x88A8E4FF, 0x00000000}, null, Shader.TileMode.CLAMP));
+            cf.drawRect(w * 0.492f, h * 0.42f, w * 0.508f, h * 0.80f, p);
+            p.setShader(null);
+        }
+        if (cc != null) {
+            Bitmap wisps = renderFbmCloudBand(cw, h, 0.27f, 0.50f, 0xFFFFEFE4, 0xFF7B4A84, 0.64f, 5407);
             cc.drawBitmap(wisps, 0, 0, null);
             wisps.recycle();
         }
     }
 
-    // ================================================================== Scene 2: Icelandic Aurora & Fjord
-    private static void renderIcelandicAurora(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+    private static void drawFloatingIsland(Canvas c, float cx, float cy, float rx, float ry,
+                                           int topCol, int botCol, int seed) {
+        Path pth = new Path();
+        // Flat mossy rocky plateau top + tapered craggy inverted spire underside!
+        pth.moveTo(cx - rx, cy - ry * 0.20f);
+        for (int i = 0; i <= 16; i++) {
+            float t = i / 16f;
+            float x = cx - rx + t * rx * 2f;
+            float bump = Noise.ridge1D(t * 5f, 3, seed) * ry * 0.24f;
+            pth.lineTo(x, cy - ry * 0.20f - bump);
+        }
+        // Tapered rocky inverted cone down into clouds
+        pth.lineTo(cx + rx * 0.72f, cy + ry * 0.25f);
+        pth.lineTo(cx + rx * 0.35f, cy + ry * 0.62f);
+        pth.lineTo(cx + rx * 0.06f, cy + ry);
+        pth.lineTo(cx - rx * 0.22f, cy + ry * 0.56f);
+        pth.lineTo(cx - rx * 0.68f, cy + ry * 0.22f);
+        pth.close();
+
+        Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mp.setShader(new LinearGradient(cx, cy - ry * 0.45f, cx, cy + ry,
+                new int[]{topCol, botCol}, null, Shader.TileMode.CLAMP));
+        c.drawPath(pth, mp);
+    }
+
+    // ================================================================== 6. BIOLUMINESCENT ABYSS
+    private static void renderBioluminescentAbyss(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setDither(true);
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0xFF010610, 0xFF041422, 0xFF082534, 0xFF030B14},
-                new float[]{0f, 0.36f, 0.64f, 1f}, Shader.TileMode.CLAMP));
-        cb.drawRect(0, 0, w, h, p);
-
-        drawStarfield(cb, w, h, 300, 0.58f, 1f, 3109);
-
-        // Volumetric vertical-ray fBm Aurora Curtains!
-        Bitmap aurora = renderVolumetricAurora(w, h, 3203);
-        cb.drawBitmap(aurora, 0, 0, null);
-        aurora.recycle();
-
-        // Distant jagged snowy fjord mountains (above waterline y=0.64)
-        drawFractalMountain(cb, w, h, 0.62f, 0.19f, 4.6f, 5, 3301, 0xFF0F2D3C, 0xFF05131E, 0x4460FFD0, 0.25f);
-
-        // Rippled fjord mirror lake below y=0.64 reflecting the aurora!
-        drawRippledLake(cb, w, h, 0.64f, 0xFF062A34, 0xFF020B12, 0x6612F5B4, 3401);
-
-        if (cf != null) {
-            // Dramatic dark basalt fjord peaks framing and partially occluding the lower clock
-            drawHeroCenterPeaks(cf, w, h, 0.64f, 0.30f, 5, 3511, 0xFF071B26, 0xFF02080E, 0x664FFFD0);
-        }
-        if (cc != null) {
-            Bitmap mist = renderFbmCloudBand(cw, h, 0.28f, 0.50f, 0xFF9EFFDF, 0xFF0F3E4E, 0.44f, 3607);
-            cc.drawBitmap(mist, 0, 0, null);
-            mist.recycle();
-        }
-    }
-
-    // ================================================================== Scene 3: Kyoto Fuji Twilight
-    private static void renderKyotoFuji(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setDither(true);
-        p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0xFF0B102E, 0xFF282058, 0xFF8B3F6E, 0xFFE68A7C, 0xFF1A1026},
-                new float[]{0f, 0.26f, 0.52f, 0.68f, 1f}, Shader.TileMode.CLAMP));
-        cb.drawRect(0, 0, w, h, p);
-
-        drawStarfield(cb, w, h, 140, 0.35f, 0.8f, 4011);
-
-        // Soft glowing twilight sun halo behind Fuji's flank
-        p.setShader(new RadialGradient(w * 0.50f, h * 0.50f, w * 0.48f,
-                new int[]{0x75FFCFB0, 0x35F27DA2, 0x00000000}, new float[]{0f, 0.48f, 1f},
-                Shader.TileMode.CLAMP));
-        cb.drawRect(0, 0, w, h, p);
-
-        // Distant misty mountain shoulders
-        drawFractalMountain(cb, w, h, 0.62f, 0.10f, 3.0f, 4, 4111, 0xFF3D2856, 0xFF19112A, 0x00000000, 0f);
-        // Lake Kawaguchiko dark reflection at bottom
-        drawRippledLake(cb, w, h, 0.68f, 0xFF3E2244, 0xFF0E0919, 0x55FFB8A8, 4199);
-
-        if (cf != null) {
-            // Sculpted, snow-streaked Mt. Fuji rising majestically over the lower clock center!
-            Path fuji = new Path();
-            fuji.moveTo(0, h);
-            fuji.lineTo(0, h * 0.68f);
-            for (int x = 0; x <= w; x += 4) {
-                float nx = (x / (float) w - 0.5f) * 2f; // -1..1
-                float absX = Math.abs(nx);
-                // Authentic concave exponential Fuji slope + flattened summit crater
-                float profile = absX < 0.065f ? 1f : (float) Math.exp(-Math.pow((absX - 0.065f) * 2.55f, 1.38));
-                float microRidge = (Noise.ridge1D(x * 0.015f, 4, 4211) - 0.5f) * 0.016f * (1f - profile * 0.6f);
-                float y = h * (0.68f - 0.375f * profile + microRidge);
-                fuji.lineTo(x, y);
-            }
-            fuji.lineTo(w, h);
-            fuji.close();
-
-            Paint mp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            mp.setShader(new LinearGradient(0, h * 0.30f, 0, h * 0.85f,
-                    new int[]{0xFF3B2A5A, 0xFF1C1432, 0xFF0A0716}, null, Shader.TileMode.CLAMP));
-            cf.drawPath(fuji, mp);
-
-            // Realistic jagged snow-cap gullies on Fuji's upper cone
-            Path snow = new Path();
-            snow.moveTo(w * 0.467f, h * 0.305f);
-            snow.lineTo(w * 0.533f, h * 0.305f);
-            for (float frac = 0.533f; frac >= 0.467f; frac -= 0.004f) {
-                float gully = Noise.ridge1D(frac * 55f, 3, 4333);
-                float edge = Math.abs(frac - 0.5f) / 0.065f;
-                float sy = h * (0.385f + 0.055f * gully + 0.03f * edge);
-                snow.lineTo(w * (0.5f + (frac - 0.5f) * 2.5f), sy);
-            }
-            snow.close();
-            mp.setShader(new LinearGradient(0, h * 0.30f, 0, h * 0.45f,
-                    new int[]{0xEEFFF4FA, 0xAAF7C5DC, 0x22D696B8}, null, Shader.TileMode.CLAMP));
-            cf.drawPath(snow, mp);
-        }
-
-        if (cc != null) {
-            Bitmap mist = renderFbmCloudBand(cw, h, 0.29f, 0.52f, 0xFFFFDFEC, 0xFF6B3A66, 0.58f, 4441);
-            cc.drawBitmap(mist, 0, 0, null);
-            mist.recycle();
-        }
-    }
-
-    // ================================================================== Scene 4: Sahara Golden Dusk
-    private static void renderSaharaDusk(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setDither(true);
-        p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0xFF140D28, 0xFF49224C, 0xFFC75E42, 0xFFF5A962, 0xFF2B1218},
-                new float[]{0f, 0.26f, 0.50f, 0.64f, 1f}, Shader.TileMode.CLAMP));
-        cb.drawRect(0, 0, w, h, p);
-
-        // Glowing hazy desert sun disc
-        p.setShader(new RadialGradient(w * 0.50f, h * 0.46f, w * 0.40f,
-                new int[]{0xDDFFF1BE, 0x66FF954E, 0x00FF5733}, new float[]{0f, 0.32f, 1f},
-                Shader.TileMode.CLAMP));
-        cb.drawRect(0, 0, w, h, p);
-        p.setShader(null);
-        p.setColor(0xEEFFF5D1);
-        cb.drawCircle(w * 0.50f, h * 0.44f, w * 0.048f, p);
-
-        // Far sweeping desert dunes
-        drawDuneLayer(cb, w, h, 0.56f, 0.08f, 0.15f, 0xFF8C3B48, 0xFF441B2B);
-        drawDuneLayer(cb, w, h, 0.64f, 0.10f, 1.40f, 0xFF5E2236, 0xFF280E1B);
-
-        if (cf != null) {
-            // Sweeping sculpted S-curve hero dunes overlapping lower clock!
-            drawDuneLayer(cf, w, h, 0.43f, 0.13f, 2.3f, 0xFF46192C, 0xFF15070E);
-            drawDuneLayer(cf, w, h, 0.58f, 0.12f, 4.1f, 0xFF290E1B, 0xFF0C0409);
-        }
-        if (cc != null) {
-            Bitmap dust = renderFbmCloudBand(cw, h, 0.27f, 0.49f, 0xFFFFD8A8, 0xFF8C3B48, 0.56f, 5129);
-            cc.drawBitmap(dust, 0, 0, null);
-            dust.recycle();
-        }
-    }
-
-    // ================================================================== Scene 5: Deep Space Nebula
-    private static void renderDeepSpaceNebula(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
-        cb.drawColor(0xFF02030A);
-
-        // Real 5-octave fBm volumetric cosmic dust nebula (cobalt + magenta + warm gold core)
-        Bitmap neb = renderCosmicNebula(w, h, 6007);
-        cb.drawBitmap(neb, 0, 0, null);
-        neb.recycle();
-
-        drawStarfield(cb, w, h, 360, 0.72f, 1f, 6101);
-
-        // Atmospheric Rayleigh-scattering curved planetary horizon
-        float cx = w * 0.50f;
-        float cy = h * 2.26f;
-        float rOuter = h * 1.94f;
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new RadialGradient(cx, cy, rOuter,
-                new int[]{0xFF02040B, 0xFF040D22, 0xFF1668FF, 0xDD8CEEFF, 0x00000000},
-                new float[]{0.86f, 0.92f, 0.955f, 0.976f, 1.0f}, Shader.TileMode.CLAMP));
-        cb.drawCircle(cx, cy, rOuter, p);
-
-        if (cf != null) {
-            Paint planet = new Paint(Paint.ANTI_ALIAS_FLAG);
-            planet.setShader(new RadialGradient(cx, cy, h * 1.87f,
-                    new int[]{0xFF010308, 0xFF040C1E, 0xAA3294FF},
-                    new float[]{0.86f, 0.975f, 1.0f}, Shader.TileMode.CLAMP));
-            cf.drawCircle(cx, cy, h * 1.865f, planet);
-        }
-        if (cc != null) {
-            Bitmap haze = renderFbmCloudBand(cw, h, 0.28f, 0.46f, 0xFFA2ECFF, 0xFF1F4B99, 0.40f, 6229);
-            cc.drawBitmap(haze, 0, 0, null);
-            haze.recycle();
-        }
-    }
-
-    // ================================================================== Scene 6: Pacific Moonlight
-    private static void renderPacificMoonlight(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setDither(true);
-        p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0xFF020A18, 0xFF07213E, 0xFF114668, 0xFF03101D},
+                new int[]{0xFF01060E, 0xFF041628, 0xFF082E42, 0xFF020B14},
                 new float[]{0f, 0.38f, 0.62f, 1f}, Shader.TileMode.CLAMP));
         cb.drawRect(0, 0, w, h, p);
 
-        drawStarfield(cb, w, h, 200, 0.50f, 0.85f, 7051);
+        drawStarfield(cb, w, h, 260, 0.54f, 0.92f, 6011);
 
-        // Moon glow & crisp crescent/full moon disc
-        p.setShader(new RadialGradient(w * 0.50f, h * 0.20f, w * 0.36f,
-                new int[]{0x66D6F2FF, 0x2246B2E0, 0x00000000}, null, Shader.TileMode.CLAMP));
+        // Electric-teal bioluminescent shoreline glow along horizon
+        p.setShader(new RadialGradient(w * 0.50f, h * 0.60f, w * 0.54f,
+                new int[]{0x7520FFE6, 0x2E00A8FF, 0x00000000}, null, Shader.TileMode.CLAMP));
         cb.drawRect(0, 0, w, h, p);
 
-        // Sparkling moonlit ocean water plane
-        drawRippledLake(cb, w, h, 0.58f, 0xFF0E4566, 0xFF020B16, 0x88CCF6FF, 7187);
+        drawRippledLake(cb, w, h, 0.58f, 0xFF073E4E, 0xFF020B12, 0xAA38FFE8, 6199);
 
         if (cf != null) {
-            // Dramatic coastal headlands rising on left & right into clock band
-            drawCoastalHeadlands(cf, w, h, 7211);
+            drawHeroCenterPeaks(cf, w, h, 0.62f, 0.29f, 5, 6301, 0xFF061622, 0xFF02070C, 0x773EFFEC);
         }
         if (cc != null) {
-            Bitmap fog = renderFbmCloudBand(cw, h, 0.27f, 0.50f, 0xFFC8F3FF, 0xFF1B4F72, 0.60f, 7309);
+            Bitmap fog = renderFbmCloudBand(cw, h, 0.28f, 0.52f, 0xFF9AFFF4, 0xFF0E3C54, 0.54f, 6407);
             cc.drawBitmap(fog, 0, 0, null);
             fog.recycle();
         }
     }
 
-    // ================================================================== Scene 7: Liquid Silk Studio
-    private static void renderLiquidSilk(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
-        // Multi-frequency domain-warped fBm velvet silk gradient (Apple Sequoia / tvOS 26 studio style!)
-        Bitmap silk = renderDomainWarpedSilk(w, h, 8011);
+    // ================================================================== 7. APPLE LIQUID OBSIDIAN (App-Reactive!)
+    private static void renderLiquidObsidian(Canvas cb, Canvas cf, Canvas cc, int w, int h, int cw) {
+        Bitmap silk = renderDomainWarpedObsidian(w, h, 8011);
         cb.drawBitmap(silk, 0, 0, null);
         silk.recycle();
 
         if (cf != null) {
-            // Sculpted translucent liquid-glass ribbon wave cutting gracefully across lower clock
             Path wave = new Path();
             wave.moveTo(0, h * 0.44f);
-            wave.cubicTo(w * 0.24f, h * 0.28f, w * 0.58f, h * 0.50f, w, h * 0.34f);
+            wave.cubicTo(w * 0.24f, h * 0.29f, w * 0.58f, h * 0.50f, w, h * 0.35f);
             wave.lineTo(w, h);
             wave.lineTo(0, h);
             wave.close();
 
             Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG);
             wp.setShader(new LinearGradient(0, h * 0.28f, 0, h,
-                    new int[]{0x58FFFFFF, 0x286382FF, 0x880B1024},
-                    new float[]{0f, 0.22f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{0x44FFFFFF, 0x22384672, 0xCC060810},
+                    new float[]{0f, 0.20f, 1f}, Shader.TileMode.CLAMP));
             cf.drawPath(wave, wp);
 
             Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
             rim.setStyle(Paint.Style.STROKE);
-            rim.setStrokeWidth(Math.max(2f, w * 0.0024f));
+            rim.setStrokeWidth(Math.max(2f, w * 0.0022f));
             rim.setShader(new LinearGradient(0, 0, w, 0,
-                    new int[]{0x28FFFFFF, 0xCCFFFFFF, 0x4480D8FF}, null, Shader.TileMode.CLAMP));
+                    new int[]{0x22FFFFFF, 0xBBFFFFFF, 0x3890B8FF}, null, Shader.TileMode.CLAMP));
             Path crest = new Path();
             crest.moveTo(0, h * 0.44f);
-            crest.cubicTo(w * 0.24f, h * 0.28f, w * 0.58f, h * 0.50f, w, h * 0.34f);
+            crest.cubicTo(w * 0.24f, h * 0.29f, w * 0.58f, h * 0.50f, w, h * 0.35f);
             cf.drawPath(crest, rim);
         }
         if (cc != null) {
-            Bitmap mist = renderFbmCloudBand(cw, h, 0.27f, 0.48f, 0xFFEAF2FF, 0xFF4C5CE6, 0.34f, 8221);
+            Bitmap mist = renderFbmCloudBand(cw, h, 0.28f, 0.48f, 0xFFD8E4FF, 0xFF283254, 0.28f, 8221);
             cc.drawBitmap(mist, 0, 0, null);
             mist.recycle();
         }
     }
 
-    // ================================================================== Cinema-Grade Procedural Renderers
+    // ================================================================== Shared Procedural Helpers
 
-    /**
-     * Renders true 3D-lit volumetric billowing clouds using 4-octave fBm + directional
-     * top-lighting (bright silver-lined crests, deeper atmospheric bases) with guaranteed
-     * smooth fade to 0 alpha at ALL edges (zero horizontal seams!).
-     */
     private static Bitmap renderFbmCloudBand(int w, int h, float topFrac, float botFrac,
                                              int litRgb, int darkRgb, float density, int seed) {
         int nw = 320;
         int nh = 180;
         int[] px = new int[nw * nh];
-
         int lr = (litRgb >> 16) & 255, lg = (litRgb >> 8) & 255, lb = litRgb & 255;
         int dr = (darkRgb >> 16) & 255, dg = (darkRgb >> 8) & 255, db = darkRgb & 255;
-
         int y0 = Math.max(0, (int) (nh * (topFrac - 0.06f)));
         int y1 = Math.min(nh, (int) (nh * (botFrac + 0.08f)));
 
         for (int y = y0; y < y1; y++) {
             float yf = y / (float) nh;
-            // Smooth vertical bell envelope that strictly hits 0 before band top/bottom
             float topEnv = Noise.smoothstep(topFrac - 0.05f, topFrac + 0.08f, yf);
             float botEnv = 1f - Noise.smoothstep(botFrac - 0.09f, botFrac + 0.07f, yf);
             float vEnv = topEnv * botEnv;
@@ -452,27 +599,21 @@ final class DepthScenes {
             int row = y * nw;
             for (int x = 0; x < nw; x++) {
                 float xf = x / (float) nw;
-                // Horizontal edge feather so drifting clouds never clip
                 float hEnv = Noise.smoothstep(0f, 0.07f, xf) * (1f - Noise.smoothstep(0.93f, 1f, xf));
-
                 float nx = xf * 5.2f;
                 float ny = yf * 7.5f;
-                // Mild domain warp for organic billowing curls
                 float wx = Noise.fbm(nx * 0.7f, ny * 0.7f, 2, seed + 17) * 0.85f;
                 float n = Noise.fbm(nx + wx, ny, 4, seed);
-
-                // Shape density curve
                 float c = Noise.smoothstep(0.36f, 0.78f, n) * vEnv * hEnv;
                 if (c <= 0.003f) continue;
 
-                // Directional top-light shading: sample slightly higher to compute backlit crest!
                 float nUp = Noise.fbm(nx + wx, ny - 0.24f, 3, seed);
-                float light = Ui.clamp01(0.45f + (n - nUp) * 2.2f + (1f - (yf - topFrac) / Math.max(0.05f, botFrac - topFrac)) * 0.35f);
-
+                float light = Ui.clamp01(0.45f + (n - nUp) * 2.2f
+                        + (1f - (yf - topFrac) / Math.max(0.05f, botFrac - topFrac)) * 0.35f);
                 int r = (int) (dr + (lr - dr) * light);
                 int g = (int) (dg + (lg - dg) * light);
                 int b = (int) (db + (lb - db) * light);
-                int a = Math.min(238, (int) (c * density * 255f));
+                int a = Math.min(236, (int) (c * density * 255f));
                 px[row + x] = (a << 24) | (r << 16) | (g << 8) | b;
             }
         }
@@ -483,7 +624,6 @@ final class DepthScenes {
         return out;
     }
 
-    /** True vertical-ray fBm Aurora Borealis curtains with green -> cyan -> violet altitude gradient. */
     private static Bitmap renderVolumetricAurora(int w, int h, int seed) {
         int nw = 320;
         int nh = 180;
@@ -493,20 +633,17 @@ final class DepthScenes {
             float waveCenter1 = 0.24f + 0.09f * (float) Math.sin(xf * 5.2f + 0.6f)
                     + 0.05f * (Noise.value1D(xf * 7f, seed) - 0.5f);
             float waveCenter2 = 0.34f + 0.08f * (float) Math.cos(xf * 4.1f - 0.8f);
-            // High-frequency vertical light-ray striations!
             float rays1 = Noise.fbm(xf * 26f, 1.3f, 3, seed + 41);
             float rays2 = Noise.fbm(xf * 18f, 4.7f, 3, seed + 97);
 
             for (int y = 0; y < (int) (nh * 0.64f); y++) {
                 float yf = y / (float) nh;
-                // Curtain 1 (sharp glowing bottom, tall fading upper rays)
                 float d1 = waveCenter1 - yf;
                 float band1 = d1 > 0f
                         ? (float) Math.exp(-d1 * 11.5f) * Noise.smoothstep(0f, 0.025f, d1)
                         : (float) Math.exp(d1 * 38f) * 0.6f;
                 float v1 = band1 * (0.45f + 0.95f * rays1);
 
-                // Curtain 2
                 float d2 = waveCenter2 - yf;
                 float band2 = d2 > 0f
                         ? (float) Math.exp(-d2 * 13f) * Noise.smoothstep(0f, 0.02f, d2)
@@ -516,7 +653,6 @@ final class DepthScenes {
                 float intensity = Ui.clamp01(v1 + v2);
                 if (intensity <= 0.01f) continue;
 
-                // Altitude color shift: vivid emerald at curtain base -> turquoise -> violet top
                 float alt = Ui.clamp01((waveCenter1 - yf) / 0.22f);
                 int r = (int) (18 + 155 * alt * alt);
                 int g = (int) (245 * (1f - alt * 0.55f));
@@ -532,11 +668,12 @@ final class DepthScenes {
         return out;
     }
 
-    /** Real 5-octave fBm Deep Space Cosmic Nebula. */
-    private static Bitmap renderCosmicNebula(int w, int h, int seed) {
+    private static Bitmap renderCosmicNebula(int w, int h, int tintA, int tintB, int seed) {
         int nw = 320;
         int nh = 180;
         int[] px = new int[nw * nh];
+        int ar = (tintA >> 16) & 255, ag = (tintA >> 8) & 255, ab = tintA & 255;
+        int br = (tintB >> 16) & 255, bg = (tintB >> 8) & 255, bb = tintB & 255;
         for (int y = 0; y < nh; y++) {
             float yf = y / (float) nh;
             int row = y * nw;
@@ -544,15 +681,14 @@ final class DepthScenes {
                 float xf = x / (float) nw;
                 float qx = Noise.fbm(xf * 3.0f, yf * 3.0f, 3, seed);
                 float qy = Noise.fbm(xf * 3.0f + 5.2f, yf * 3.0f + 1.3f, 3, seed + 31);
-                float n1 = Noise.fbm(xf * 3.5f + qx * 1.4f, yf * 3.5f + qy * 1.4f, 4, seed + 73);
-                float n2 = Noise.fbm(xf * 5.0f - qy * 1.1f, yf * 5.0f + qx * 1.1f, 3, seed + 139);
+                float n1 = Noise.fbm(xf * 3.4f + qx * 1.4f, yf * 3.4f + qy * 1.4f, 4, seed + 73);
+                float n2 = Noise.fbm(xf * 4.8f - qy * 1.1f, yf * 4.8f + qx * 1.1f, 3, seed + 139);
+                float m1 = Noise.smoothstep(0.32f, 0.80f, n1);
+                float m2 = Noise.smoothstep(0.45f, 0.84f, n2) * m1;
 
-                float mask = Noise.smoothstep(0.32f, 0.80f, n1) * (1f - Noise.smoothstep(0.55f, 0.92f, yf));
-                float core = Noise.smoothstep(0.48f, 0.85f, n2) * mask;
-
-                int r = Math.min(255, (int) (14 + mask * 85 + core * 145));
-                int g = Math.min(255, (int) (18 + mask * 68 + core * 62));
-                int b = Math.min(255, (int) (42 + mask * 175 + core * 95));
+                int r = Math.min(255, (int) (4 + m1 * br * 1.6f + m2 * ar * 2.0f));
+                int g = Math.min(255, (int) (5 + m1 * bg * 1.6f + m2 * ag * 2.0f));
+                int b = Math.min(255, (int) (10 + m1 * bb * 1.6f + m2 * ab * 2.0f));
                 px[row + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
             }
         }
@@ -563,8 +699,7 @@ final class DepthScenes {
         return out;
     }
 
-    /** Apple macOS Sequoia / tvOS 26 style domain-warped velvety liquid silk backdrop. */
-    private static Bitmap renderDomainWarpedSilk(int w, int h, int seed) {
+    private static Bitmap renderDomainWarpedObsidian(int w, int h, int seed) {
         int nw = 320;
         int nh = 180;
         int[] px = new int[nw * nh];
@@ -573,18 +708,16 @@ final class DepthScenes {
             int row = y * nw;
             for (int x = 0; x < nw; x++) {
                 float xf = x / (float) nw;
-                float wx = Noise.fbm(xf * 2.2f, yf * 2.2f, 3, seed);
-                float wy = Noise.fbm(xf * 2.2f + 4.1f, yf * 2.2f + 2.7f, 3, seed + 53);
-                float f = Noise.fbm(xf * 2.6f + wx * 1.3f, yf * 2.6f + wy * 1.3f, 3, seed + 109);
+                float wx = Noise.fbm(xf * 2.0f, yf * 2.0f, 3, seed);
+                float wy = Noise.fbm(xf * 2.0f + 4.1f, yf * 2.0f + 2.7f, 3, seed + 53);
+                float f = Noise.fbm(xf * 2.4f + wx * 1.3f, yf * 2.4f + wy * 1.3f, 3, seed + 109);
+                float wave = 0.5f + 0.5f * (float) Math.sin(xf * 3.6f + yf * 2.2f + f * 4.4f);
+                float sheen = (float) Math.pow(wave, 3.6);
 
-                // Smooth silk ribbon folds
-                float wave = 0.5f + 0.5f * (float) Math.sin((xf * 3.8f + yf * 2.4f + f * 4.5f));
-                float sheen = (float) Math.pow(wave, 3.0);
-
-                // Deep sapphire -> indigo -> violet -> cyan silk palette
-                int r = Math.min(255, (int) (12 + 48 * wy + 92 * sheen));
-                int g = Math.min(255, (int) (18 + 75 * f + 72 * sheen * (1f - xf * 0.4f)));
-                int b = Math.min(255, (int) (48 + 135 * (0.4f + 0.6f * wx) + 65 * sheen));
+                // Ultra-refined dark matte obsidian with liquid titanium silk fold highlights
+                int r = Math.min(255, (int) (8 + 20 * wy + 72 * sheen));
+                int g = Math.min(255, (int) (10 + 26 * f + 78 * sheen));
+                int b = Math.min(255, (int) (18 + 44 * wx + 96 * sheen));
                 px[row + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
             }
         }
@@ -595,10 +728,9 @@ final class DepthScenes {
         return out;
     }
 
-    /** 5-octave ridged multifractal natural mountain range (step=3px, razor-sharp silhouette). */
     private static void drawFractalMountain(Canvas c, int w, int h, float baseFrac, float ampFrac,
                                             float freq, int octaves, int seed,
-                                            int topColor, int botColor, int rimColor, float snowBias) {
+                                            int topColor, int botColor, int rimColor) {
         Path path = new Path();
         Path crest = new Path();
         path.moveTo(0, h);
@@ -634,7 +766,6 @@ final class DepthScenes {
         }
     }
 
-    /** Hero center-weighted fractal alpine spires designed to gracefully occlude the lower clock! */
     private static void drawHeroCenterPeaks(Canvas c, int w, int h, float baseFrac, float peakHeightFrac,
                                             int octaves, int seed, int topColor, int botColor, int rimColor) {
         Path path = new Path();
@@ -643,7 +774,6 @@ final class DepthScenes {
         float minY = h;
         for (int x = 0; x <= w; x += 3) {
             float xf = x / (float) w;
-            // Dramatic double-peak alpine composition framing the center clock
             float bell1 = (float) Math.exp(-Math.pow((xf - 0.44f) / 0.18f, 2));
             float bell2 = (float) Math.exp(-Math.pow((xf - 0.63f) / 0.16f, 2)) * 0.88f;
             float flank = (float) Math.exp(-Math.pow((xf - 0.14f) / 0.14f, 2)) * 0.55f;
@@ -674,55 +804,6 @@ final class DepthScenes {
         c.drawPath(crest, rp);
     }
 
-    private static void drawCoastalHeadlands(Canvas c, int w, int h, int seed) {
-        Path path = new Path();
-        path.moveTo(0, h);
-        for (int x = 0; x <= w; x += 3) {
-            float xf = x / (float) w;
-            float leftCliff = (float) Math.exp(-Math.pow((xf - 0.12f) / 0.18f, 2));
-            float rightCliff = (float) Math.exp(-Math.pow((xf - 0.88f) / 0.19f, 2));
-            float env = Math.max(leftCliff, rightCliff);
-            float r = Noise.ridge1D(xf * 6.0f, 4, seed);
-            float y = h * (0.60f - 0.27f * env * (0.55f + 0.45f * r));
-            path.lineTo(x, y);
-        }
-        path.lineTo(w, h);
-        path.close();
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new LinearGradient(0, h * 0.32f, 0, h,
-                new int[]{0xFF0A263C, 0xFF020C16}, null, Shader.TileMode.CLAMP));
-        c.drawPath(path, p);
-    }
-
-    private static void drawDuneLayer(Canvas c, int w, int h, float baseFrac, float ampFrac,
-                                      float phase, int litColor, int darkColor) {
-        Path pth = new Path();
-        pth.moveTo(0, h);
-        float minY = h;
-        for (int x = 0; x <= w; x += 4) {
-            float xf = x / (float) w;
-            float y = h * (baseFrac
-                    - ampFrac * (0.55f * (float) Math.sin(xf * 4.4f + phase)
-                    + 0.32f * (float) Math.cos(xf * 8.2f - phase * 0.7f)));
-            if (y < minY) minY = y;
-            pth.lineTo(x, y);
-        }
-        pth.lineTo(w, h);
-        pth.close();
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new LinearGradient(0, minY, w * 0.25f, h,
-                new int[]{litColor, darkColor}, null, Shader.TileMode.CLAMP));
-        c.drawPath(pth, p);
-    }
-
-    private static void drawValleyMist(Canvas c, int w, int h, float yTop, float yBot, int color) {
-        Paint p = new Paint();
-        p.setShader(new LinearGradient(0, h * yTop, 0, h * yBot,
-                new int[]{0x00000000, color, 0x00000000}, new float[]{0f, 0.5f, 1f},
-                Shader.TileMode.CLAMP));
-        c.drawRect(0, h * yTop, w, h * yBot, p);
-    }
-
     private static void drawRippledLake(Canvas c, int w, int h, float topFrac,
                                         int topColor, int botColor, int shimmerColor, int seed) {
         float y0 = h * topFrac;
@@ -730,7 +811,6 @@ final class DepthScenes {
         p.setShader(new LinearGradient(0, y0, 0, h,
                 new int[]{topColor, botColor}, null, Shader.TileMode.CLAMP));
         c.drawRect(0, y0, w, h, p);
-
         p.setShader(null);
         int s = seed | 1;
         int alphaBase = (shimmerColor >>> 24);
@@ -764,12 +844,10 @@ final class DepthScenes {
             float rnd = ((s >>> 8) & 0xFF) / 255f;
             float size = 0.6f + rnd * rnd * 1.8f;
             int a = Math.min(255, (int) ((60 + ((s >>> 16) & 0xB8)) * alphaScale));
-            // Subtle natural star temperatures (blue-white, pure white, warm pale gold)
             int tint = (i % 7 == 0) ? Color.argb(a, 255, 232, 200)
                     : ((i % 5 == 0) ? Color.argb(a, 195, 222, 255) : Color.argb(a, 240, 246, 255));
             p.setColor(tint);
             c.drawCircle(x, y, size, p);
-            // Soft bloom halo on brightest 8% stars
             if (rnd > 0.92f) {
                 p.setColor(Color.argb(a / 4, 210, 235, 255));
                 c.drawCircle(x, y, size * 3.2f, p);
@@ -783,13 +861,12 @@ final class DepthScenes {
         Canvas c = new Canvas(bmp);
         Paint p = new Paint();
         p.setDither(true);
-        // Ultra-smooth multi-stop scrim with ZERO abrupt transitions
         p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0x30000000, 0x0A000000, 0x00000000, 0x20000000, 0x76000000},
-                new float[]{0f, 0.18f, 0.44f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x28000000, 0x06000000, 0x00000000, 0x22000000, 0x7A000000},
+                new float[]{0f, 0.16f, 0.44f, 0.72f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         p.setShader(new RadialGradient(w / 2f, h / 2f, w * 0.78f,
-                new int[]{0x00000000, 0x00000000, 0x42000000}, new float[]{0f, 0.64f, 1f},
+                new int[]{0x00000000, 0x00000000, 0x40000000}, new float[]{0f, 0.64f, 1f},
                 Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         Wallpapers.dither(bmp, seed);

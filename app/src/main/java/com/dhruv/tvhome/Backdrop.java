@@ -6,8 +6,8 @@ import android.view.View;
 import java.util.ArrayList;
 
 /**
- * Holds the current 3-layer wallpaper bundle (wall, blur, fg peaks, clouds)
- * and smoothly cross-fades all layers together.
+ * Holds the 3-layer wallpaper bundle (wall, blur, fg occlusion, drifting clouds) PLUS
+ * scene-reactive clock tint colors and dynamic ambient FX mode, cross-fading smoothly.
  */
 final class Backdrop {
 
@@ -21,13 +21,18 @@ final class Backdrop {
     Bitmap prevFg;
     Bitmap prevClouds;
 
+    int accentPrimary = 0xFFE8F4FF;
+    int accentSecondary = 0xFF9AC8FF;
+    int dynamicFx = 0;
+    boolean reactsToFocusApp = false;
+
     float fade = 1f;
 
     private final ArrayList<View> clients = new ArrayList<>();
     private final Spring spring;
 
     Backdrop() {
-        spring = new Spring(34f, 1f, 0.004f, new Spring.Listener() {
+        spring = new Spring(32f, 1f, 0.004f, new Spring.Listener() {
             @Override
             public void onSpring(float v) {
                 fade = v;
@@ -55,7 +60,13 @@ final class Backdrop {
         return wall != null;
     }
 
-    void set(Bitmap newWall, Bitmap newBlur, Bitmap newFg, Bitmap newClouds, boolean animate) {
+    void set(Bitmap newWall, Bitmap newBlur, Bitmap newFg, Bitmap newClouds,
+             int accent1, int accent2, int dynFx, boolean focusReactive, boolean animate) {
+        accentPrimary = accent1;
+        accentSecondary = accent2;
+        dynamicFx = dynFx;
+        reactsToFocusApp = focusReactive;
+
         if (!animate || wall == null) {
             wall = newWall;
             blur = newBlur;

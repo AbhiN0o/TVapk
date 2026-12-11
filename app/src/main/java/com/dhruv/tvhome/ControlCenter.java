@@ -12,9 +12,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/**
- * Flagship slide-over Apple TV Control Center with vector glyphs & Lato typography.
- */
+/** Flagship slide-over Apple TV Control Center with vector glyphs & Lato typography. */
 final class ControlCenter extends Overlay {
 
     interface Callbacks {
@@ -24,6 +22,7 @@ final class ControlCenter extends Overlay {
         void onNextWallpaper();
         void onCycleWallSource();
         void onCycleClockStretch();
+        void onCycleLabelMode();
         void onToggleDepthClouds();
         void onLaunchLivingArt();
         void onCycleLivingArtMode();
@@ -43,7 +42,7 @@ final class ControlCenter extends Overlay {
 
     ControlCenter(Context c, Backdrop backdrop, String statusLine, String sleepLabel,
                   String dimmerLabel, String sourceLabel, String sceneLabel, String stretchLabel,
-                  boolean depthOn, String artLabel, List<TvInputs.Input> inputs,
+                  String labelsModeStr, boolean depthOn, String artLabel, List<TvInputs.Input> inputs,
                   NowPlayingService.Track track, final Callbacks cb) {
         super(c);
 
@@ -88,39 +87,25 @@ final class ControlCenter extends Overlay {
             addSection(c, col, "Now Playing");
             addAction(c, col, Glyphs.PLAY, (track.playing ? "Pause: " : "Play: ") + track.title, new Runnable() {
                 @Override
-                public void run() {
-                    cb.onNowPlayingToggle();
-                }
+                public void run() { cb.onNowPlayingToggle(); }
             });
             addAction(c, col, Glyphs.NEXT, "Next Track", new Runnable() {
                 @Override
-                public void run() {
-                    cb.onNowPlayingNext();
-                }
+                public void run() { cb.onNowPlayingNext(); }
             });
         }
 
-        addSection(c, col, "3D Living Time Installations");
+        addSection(c, col, "3D Dynamic Screensavers");
         addAction(c, col, Glyphs.SPARKLE, artLabel, new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onLaunchLivingArt();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onLaunchLivingArt(); } });
             }
         });
-        addAction(c, col, Glyphs.NEXT, "Switch Installation  (Next)", new Runnable() {
+        addAction(c, col, Glyphs.NEXT, "Switch Screensaver  (Next)", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onCycleLivingArtMode();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onCycleLivingArtMode(); } });
             }
         });
 
@@ -130,82 +115,53 @@ final class ControlCenter extends Overlay {
                 addAction(c, col, Glyphs.HDMI, in.label, new Runnable() {
                     @Override
                     public void run() {
-                        close(new Runnable() {
-                            @Override
-                            public void run() {
-                                cb.onSwitchInput(in);
-                            }
-                        });
+                        close(new Runnable() { @Override public void run() { cb.onSwitchInput(in); } });
                     }
                 });
             }
         }
 
-        addSection(c, col, "Atmosphere & Glass Clock");
+        addSection(c, col, "Wallpaper, Glass Clock & Dock");
         addAction(c, col, Glyphs.PHOTO, "Next: " + sceneLabel, new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onNextWallpaper();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onNextWallpaper(); } });
             }
         });
-        addAction(c, col, Glyphs.LAYERS, "Source: " + sourceLabel, new Runnable() {
+        addAction(c, col, Glyphs.LAYERS, "Gallery: " + sourceLabel, new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onCycleWallSource();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onCycleWallSource(); } });
             }
         });
         addAction(c, col, Glyphs.CLOCK, "Clock Height: " + stretchLabel, new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onCycleClockStretch();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onCycleClockStretch(); } });
+            }
+        });
+        addAction(c, col, Glyphs.TAG, "App Names: " + labelsModeStr, new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() { @Override public void run() { cb.onCycleLabelMode(); } });
             }
         });
         addAction(c, col, Glyphs.LAYERS, "Depth Occlusion: " + (depthOn ? "On" : "Off"), new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onToggleDepthClouds();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onToggleDepthClouds(); } });
             }
         });
         addAction(c, col, Glyphs.SUN, "Night Dimmer: " + dimmerLabel, new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onCycleDimmer();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onCycleDimmer(); } });
             }
         });
         addAction(c, col, Glyphs.MOON, "Sleep Timer: " + sleepLabel, new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onCycleSleepTimer();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onCycleSleepTimer(); } });
             }
         });
 
@@ -213,85 +169,48 @@ final class ControlCenter extends Overlay {
         addAction(c, col, Glyphs.WIFI, "Wi-Fi & Network", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenWifi();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onOpenWifi(); } });
             }
         });
         addAction(c, col, Glyphs.APPS, "All Apps Library", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenAllAppsGrid();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onOpenAllAppsGrid(); } });
             }
         });
         addAction(c, col, Glyphs.BOLT, "Clean Background RAM", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onFreeRam();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onFreeRam(); } });
             }
         });
         addAction(c, col, Glyphs.BLUETOOTH, "Bluetooth & Remotes", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenBluetooth();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onOpenBluetooth(); } });
             }
         });
         addAction(c, col, Glyphs.DISPLAY, "Display & Sound", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenDisplay();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onOpenDisplay(); } });
             }
         });
-        addAction(c, col, Glyphs.SLIDERS, "Launcher Settings", new Runnable() {
+        addAction(c, col, Glyphs.CUSTOMIZE, "Launcher Settings", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenLauncherSettings();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onOpenLauncherSettings(); } });
             }
         });
         addAction(c, col, Glyphs.GEAR, "Android TV Settings", new Runnable() {
             @Override
             public void run() {
-                close(new Runnable() {
-                    @Override
-                    public void run() {
-                        cb.onOpenAndroidSettings();
-                    }
-                });
+                close(new Runnable() { @Override public void run() { cb.onOpenAndroidSettings(); } });
             }
         });
         addAction(c, col, Glyphs.INFO, "Permissions Status", new Runnable() {
             @Override
-            public void run() {
-                cb.onShowGrantHelp();
-            }
+            public void run() { cb.onShowGrantHelp(); }
         });
 
         sv.addView(col, new FrameLayout.LayoutParams(
@@ -324,21 +243,15 @@ final class ControlCenter extends Overlay {
         MenuRow row = new MenuRow(c, glyph, label, 26f);
         row.setOnClickListener(new OnClickListener() {
             @Override
-            public void onClick(View v) {
-                r.run();
-            }
+            public void onClick(View v) { r.run(); }
         });
         col.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(66)));
     }
 
     @Override
-    protected View contentView() {
-        return drawer;
-    }
+    protected View contentView() { return drawer; }
 
     @Override
-    protected boolean isDrawer() {
-        return true;
-    }
+    protected boolean isDrawer() { return true; }
 }

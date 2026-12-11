@@ -38,6 +38,8 @@ final class Glyphs {
     static final int PLAY = 23;
     static final int NEXT = 24;
     static final int ETHERNET = 25;
+    static final int CUSTOMIZE = 26;
+    static final int TAG = 27;
 
     private static final ThreadLocal<Paint> STROKE_TL = new ThreadLocal<Paint>() {
         @Override
@@ -362,7 +364,25 @@ final class Glyphs {
                 c.drawLine(17.5f * u, 6.5f * u, 17.5f * u, 17.5f * u, st);
                 break;
             }
+            case CUSTOMIZE: {
+                // Sleek studio magic-wand + sparkle icon for dedicated Launcher Settings orb!
+                c.drawLine(4.5f * u, 19.5f * u, 15.2f * u, 8.8f * u, st);
+                c.drawLine(12.2f * u, 8.8f * u, 15.2f * u, 11.8f * u, st);
+                // Top-right 4-point star burst
+                c.drawLine(17.5f * u, 3.2f * u, 17.5f * u, 7.6f * u, st);
+                c.drawLine(15.3f * u, 5.4f * u, 19.7f * u, 5.4f * u, st);
+                c.drawCircle(11.5f * u, 4.6f * u, 1.1f * u, fl);
+                c.drawCircle(19.6f * u, 11.4f * u, 1.1f * u, fl);
+                break;
+            }
+            case TAG: {
+                r.set(3.5f * u, 7f * u, 20.5f * u, 17f * u);
+                c.drawRoundRect(r, 2.5f * u, 2.5f * u, st);
+                c.drawLine(7.5f * u, 12f * u, 16.5f * u, 12f * u, st);
+                break;
+            }
             default:
+
                 break;
         }
 

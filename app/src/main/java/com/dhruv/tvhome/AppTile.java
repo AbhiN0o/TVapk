@@ -22,10 +22,8 @@ import android.widget.TextView;
 import java.util.HashMap;
 
 /**
- * Apple TV flagship 16:9 app card:
- *  - Unfocused cards rest quietly (91% alpha, whisper hairline rim) so focus pops unmistakably
- *  - Focused card lifts with spring physics, crisp luminous inner specular border, dynamic gloss,
- *    multi-layer soft shadow, and bundled Lato Semibold typography
+ * Apple TV flagship 16:9 app card with concentric corners (22px card inside 44px dock)
+ * and 3 clean label visibility modes: Off (pure minimalist icons), Focused Only, or Always.
  */
 final class AppTile extends FrameLayout {
 
@@ -75,20 +73,26 @@ final class AppTile extends FrameLayout {
     private final float glossShift;
 
     private int fxTier;
+    private int labelMode;
     private int bumpDx;
     private int bumpDy;
     private boolean hwLayerActive;
     private FocusCallback focusCallback;
 
     AppTile(Context c, CardArt a, int fxTier, int designW) {
+        this(c, a, fxTier, designW, Prefs.LABELS_FOCUSED);
+    }
+
+    AppTile(Context c, CardArt a, int fxTier, int designW, int labelMode) {
         super(c);
         this.art = a;
         this.pkg = a.pkg;
         this.launch = a.launch;
         this.fxTier = fxTier;
+        this.labelMode = labelMode;
         this.dw = designW;
         this.dh = Math.round(designW * 9f / 16f);
-        this.labelH = Math.round(68f * designW / 320f);
+        this.labelH = (labelMode == Prefs.LABELS_OFF) ? 0 : Math.round(62f * designW / 320f);
         final float k = designW / 320f;
 
         lift = Ui.uf(9f * k);
@@ -113,7 +117,7 @@ final class AppTile extends FrameLayout {
         addView(shadow, slp);
 
         card = new FrameLayout(c);
-        final float radius = Ui.uf(26f * k);
+        final float radius = Ui.uf(22f * k); // Concentric with 44px dock radius!
         card.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline outline) {
@@ -145,7 +149,6 @@ final class AppTile extends FrameLayout {
             icon = null;
         }
 
-        // Subtle idle border so dark tiles never vanish into dark wallpapers
         View idleRim = new View(c);
         GradientDrawable idleD = new GradientDrawable();
         idleD.setColor(0x00000000);
@@ -165,7 +168,7 @@ final class AppTile extends FrameLayout {
         GradientDrawable rimDrawable = new GradientDrawable();
         rimDrawable.setColor(0x00000000);
         rimDrawable.setCornerRadius(radius);
-        rimDrawable.setStroke(Math.max(2, Ui.u(2.8f * k)), 0xE6FFFFFF);
+        rimDrawable.setStroke(Math.max(2, Ui.u(2.8f * k)), 0xECFFFFFF);
         glassRim.setBackground(rimDrawable);
         glassRim.setAlpha(0f);
         card.addView(glassRim, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -174,16 +177,19 @@ final class AppTile extends FrameLayout {
         labelView.setText(a.label);
         labelView.setTypeface(Fonts.semibold());
         labelView.setTextColor(0xFFFFFFFF);
-        labelView.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(designW >= 300 ? 27f : 23f));
+        labelView.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(designW >= 300 ? 25f : 22f));
         labelView.setLetterSpacing(0.02f);
         labelView.setGravity(Gravity.CENTER);
         labelView.setSingleLine(true);
         labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labelView.setShadowLayer(Ui.uf(8f), 0f, Ui.uf(2f), 0xAA000000);
-        labelView.setAlpha(0f);
-        LayoutParams llp = new LayoutParams(Ui.u(dw), Ui.u(labelH - 16f * k));
-        llp.topMargin = Ui.u(dh) + Ui.u(24f * k);
-        addView(labelView, llp);
+        if (labelMode == Prefs.LABELS_OFF) {
+            labelView.setVisibility(GONE);
+        } else {
+            LayoutParams llp = new LayoutParams(Ui.u(dw), Ui.u(Math.max(32f, labelH - 14f * k)));
+            llp.topMargin = Ui.u(dh) + Ui.u(20f * k);
+            addView(labelView, llp);
+        }
 
         Spring.Listener update = new Spring.Listener() {
             @Override
@@ -291,19 +297,24 @@ final class AppTile extends FrameLayout {
         setTranslationX(slide.value);
         card.setScaleX(s);
         card.setScaleY(s);
-        card.setAlpha(0.89f + 0.11f * a); // Quiet resting tiles -> vibrant focused tile!
+        card.setAlpha(0.88f + 0.12f * a);
         card.setTranslationX(b * bumpDx * nudgeX);
         card.setTranslationY(-lift * (p + grab.value) + b * bumpDy * nudgeY);
 
-        shadow.setAlpha(Ui.clamp01(a + 0.4f * grab.value) * (lite ? 0.42f : 0.68f));
+        shadow.setAlpha(Ui.clamp01(a + 0.4f * grab.value) * (lite ? 0.42f : 0.70f));
         shadow.setScaleX(s);
         shadow.setScaleY(s);
         shadow.setTranslationY(Ui.uf(11f) * (p + grab.value));
 
         glassRim.setAlpha(a * (lite ? 0.85f : 1f));
 
-        labelView.setAlpha(a);
-        labelView.setTranslationY((1f - a) * -Ui.uf(6f));
+        if (labelMode == Prefs.LABELS_ALWAYS) {
+            labelView.setAlpha(0.72f + 0.28f * a);
+            labelView.setTranslationY((1f - a) * -Ui.uf(3f));
+        } else if (labelMode == Prefs.LABELS_FOCUSED) {
+            labelView.setAlpha(a);
+            labelView.setTranslationY((1f - a) * -Ui.uf(6f));
+        }
 
         if (full) {
             float ry = tiltX.value - b * bumpDx * 7.0f;
@@ -343,7 +354,7 @@ final class AppTile extends FrameLayout {
         p.setColor(0xFF000000);
         p.setMaskFilter(new BlurMaskFilter(Ui.uf(26f * k), BlurMaskFilter.Blur.NORMAL));
         RectF r = new RectF(pad, pad + Ui.uf(14f * k), w - pad, h - pad + Ui.uf(10f * k));
-        c.drawRoundRect(r, Ui.uf(26f * k), Ui.uf(26f * k), p);
+        c.drawRoundRect(r, Ui.uf(22f * k), Ui.uf(22f * k), p);
         SHADOWS.put(dw, bmp);
         return bmp;
     }

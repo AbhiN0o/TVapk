@@ -13,11 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Minimalist Apple TV Rolling Dock Deck:
- *  - Clean Lato typography-only row tabs (NO boxy outlines!) with a single luminous
- *    spring-gliding underline bar sliding smoothly to the active row.
- *  - Pressing Down glides the active row smoothly upward/away while the next curated
- *    row (Recent / Media / Games / Tools) springs cleanly into the Liquid Glass dock.
+ * Minimalist Apple TV Rolling Dock Deck with concentric card-to-glass proportions
+ * and dynamic compact height when App Labels are turned Off.
  */
 final class DockDeck extends FrameLayout {
 
@@ -36,6 +33,10 @@ final class DockDeck extends FrameLayout {
         }
     }
 
+    static final int GLASS_H_COMPACT = 248;
+    static final int GLASS_H_LABELED = 304;
+    static final int TAB_HEADER_H = 50;
+
     private final FrameLayout rowViewport;
     private final FrameLayout tabHeaderWrap;
     private final LinearLayout tabStrip;
@@ -51,6 +52,7 @@ final class DockDeck extends FrameLayout {
     private final Spring underlineX;
     private final Spring underlineW;
 
+    private boolean compactMode = true;
     private int currentRow = 0;
     private int outgoingRow = -1;
     private int rollDir = 1;
@@ -64,32 +66,30 @@ final class DockDeck extends FrameLayout {
 
         tabHeaderWrap = new FrameLayout(c);
         tabHeaderWrap.setClipChildren(false);
-        LayoutParams tlp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(44), Gravity.TOP | Gravity.LEFT);
-        tlp.leftMargin = Ui.u(54);
+        LayoutParams tlp = new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(42), Gravity.TOP | Gravity.LEFT);
+        tlp.leftMargin = Ui.u(48);
         addView(tabHeaderWrap, tlp);
 
         tabStrip = new LinearLayout(c);
         tabStrip.setOrientation(LinearLayout.HORIZONTAL);
         tabStrip.setGravity(Gravity.CENTER_VERTICAL);
-        tabHeaderWrap.addView(tabStrip, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(36)));
+        tabHeaderWrap.addView(tabStrip, new LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(34)));
 
-        // Single sleek luminous underline pill sliding smoothly beneath the active tab
         tabUnderline = new View(c);
         tabUnderline.setBackground(Ui.round(0xE8FFFFFF, Ui.uf(2f)));
-        LayoutParams ulp = new LayoutParams(Ui.u(40), Ui.u(3), Gravity.BOTTOM | Gravity.LEFT);
-        tabHeaderWrap.addView(tabUnderline, ulp);
+        tabHeaderWrap.addView(tabUnderline, new LayoutParams(Ui.u(40), Ui.u(2.6f), Gravity.BOTTOM | Gravity.LEFT));
 
         rowViewport = new FrameLayout(c);
         rowViewport.setClipChildren(true);
         rowViewport.setClipToPadding(false);
-        addView(rowViewport, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.u(316), Gravity.BOTTOM));
+        addView(rowViewport, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.u(GLASS_H_COMPACT), Gravity.BOTTOM));
 
         pipStrip = new LinearLayout(c);
         pipStrip.setOrientation(LinearLayout.VERTICAL);
         pipStrip.setGravity(Gravity.CENTER);
-        LayoutParams plp = new LayoutParams(Ui.u(18), LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
+        LayoutParams plp = new LayoutParams(Ui.u(16), LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT);
         plp.rightMargin = Ui.u(16);
-        plp.bottomMargin = Ui.u(132);
+        plp.bottomMargin = Ui.u(96);
         addView(pipStrip, plp);
 
         rollSpring = new Spring(320f, 0.85f, 0.003f, new Spring.Listener() {
@@ -117,6 +117,19 @@ final class DockDeck extends FrameLayout {
                 }
             }
         });
+    }
+
+    void setCompactMode(boolean compact) {
+        this.compactMode = compact;
+        int gh = Ui.u(compact ? GLASS_H_COMPACT : GLASS_H_LABELED);
+        ViewGroup.LayoutParams vlp = rowViewport.getLayoutParams();
+        if (vlp.height != gh) {
+            vlp.height = gh;
+            rowViewport.setLayoutParams(vlp);
+        }
+        LayoutParams plp = (LayoutParams) pipStrip.getLayoutParams();
+        plp.bottomMargin = Ui.u(compact ? 94 : 124);
+        pipStrip.setLayoutParams(plp);
     }
 
     void setCallbacks(Callbacks cb) { this.callbacks = cb; }
@@ -155,12 +168,14 @@ final class DockDeck extends FrameLayout {
     void setRows(List<RowData> data, int keepRowIndex) {
         clearAll();
         Context c = getContext();
+        // Optical top padding centers 175px tall card inside 248px compact capsule (36px top / 37px bottom)!
+        int padTop = compactMode ? 36 : 32;
         for (int i = 0; i < data.size(); i++) {
             final int rowIdx = i;
             RowData rd = data.get(i);
             rowTitles.add(rd.title);
 
-            Dock d = new Dock(c, 312, 38, 56, 56, 36, 100);
+            Dock d = new Dock(c, 312, 34, 48, 48, padTop, 96);
             d.setTiles(rd.tiles);
             d.setScrollListener(new Dock.ScrollListener() {
                 @Override
@@ -176,14 +191,14 @@ final class DockDeck extends FrameLayout {
             TextView tv = new TextView(c);
             tv.setText(rd.title);
             tv.setTypeface(Fonts.semibold());
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(23f));
-            tv.setLetterSpacing(0.03f);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(21f));
+            tv.setLetterSpacing(0.04f);
             tv.setSingleLine(true);
-            tv.setPadding(Ui.u(6), 0, Ui.u(6), 0);
+            tv.setPadding(Ui.u(4), 0, Ui.u(4), 0);
             tv.setShadowLayer(Ui.uf(8f), 0f, Ui.uf(1f), 0x80000000);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.leftMargin = Ui.u(34);
+            if (i > 0) lp.leftMargin = Ui.u(32);
             tabStrip.addView(tv, lp);
             tabViews.add(tv);
 
@@ -264,7 +279,7 @@ final class DockDeck extends FrameLayout {
 
     private void applyRoll(float v) {
         float t = Ui.clamp01(v);
-        float shift = Ui.uf(88f);
+        float shift = Ui.uf(82f);
 
         if (outgoingRow >= 0 && outgoingRow < rows.size()) {
             Dock out = rows.get(outgoingRow);
@@ -306,7 +321,7 @@ final class DockDeck extends FrameLayout {
         for (int i = 0; i < tabViews.size(); i++) {
             TextView tv = tabViews.get(i);
             boolean active = (i == currentRow);
-            tv.setTextColor(active ? 0xF5FFFFFF : 0x6EFFFFFF);
+            tv.setTextColor(active ? 0xF5FFFFFF : 0x5EFFFFFF);
         }
         for (int i = 0; i < pipViews.size(); i++) {
             View pip = pipViews.get(i);
@@ -314,7 +329,7 @@ final class DockDeck extends FrameLayout {
             ViewGroup.LayoutParams lp = pip.getLayoutParams();
             lp.height = Ui.u(active ? 18 : 5);
             pip.setLayoutParams(lp);
-            pip.setBackground(Ui.round(active ? 0xE8FFFFFF : 0x3EFFFFFF, Ui.uf(3f)));
+            pip.setBackground(Ui.round(active ? 0xE8FFFFFF : 0x3AFFFFFF, Ui.uf(3f)));
         }
         pipStrip.setVisibility(rows.size() > 1 ? VISIBLE : GONE);
         tabUnderline.setVisibility(tabViews.isEmpty() ? GONE : VISIBLE);
@@ -325,8 +340,8 @@ final class DockDeck extends FrameLayout {
                 public void run() {
                     if (currentRow < 0 || currentRow >= tabViews.size()) return;
                     TextView activeTv = tabViews.get(currentRow);
-                    float tx = activeTv.getLeft() + Ui.uf(6f);
-                    float tw = Math.max(Ui.uf(20f), activeTv.getWidth() - Ui.uf(12f));
+                    float tx = activeTv.getLeft() + Ui.uf(4f);
+                    float tw = Math.max(Ui.uf(18f), activeTv.getWidth() - Ui.uf(8f));
                     if (animate) {
                         underlineX.animateTo(tx);
                         underlineW.animateTo(tw);
