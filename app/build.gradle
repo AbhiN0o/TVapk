@@ -3,15 +3,35 @@ plugins {
 }
 
 android {
+    // Java package for the code (R class etc.) - stays com.dhruv.tvhome.
     namespace 'com.dhruv.tvhome'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.dhruv.tvhome'
+        // The id the TV sees. Different from v1 (com.dhruv.tvhome) on purpose,
+        // so v2 installs NEXT TO v1 and v1 stays as an emergency Home screen.
+        applicationId 'com.dhruv.home'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '0.1'
+        versionCode 3
+        versionName '2.1-m2'
+    }
+
+    // One fixed debug key, committed in the repo, so every CI build is signed
+    // identically and `adb install -r` can update in place.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
     }
 
     compileOptions {
