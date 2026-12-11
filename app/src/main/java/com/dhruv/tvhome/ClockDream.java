@@ -6,7 +6,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** System screensaver ("Daydream") supporting the 3D Mechanical Tourbillon Watch & Depth Aerial. */
+/** System screensaver ("Daydream") supporting 3D Kinetic Time Sculptures & Depth Aerial. */
 public class ClockDream extends DreamService {
 
     private SaverScene scene;
@@ -21,7 +21,7 @@ public class ClockDream extends DreamService {
         Ui.init(this);
         final Prefs prefs = new Prefs(this);
         final int style = prefs.saverStyle();
-        scene = new SaverScene(this, style, prefs.watchFinish());
+        scene = new SaverScene(this, style, prefs.kineticMode(), prefs.kineticFinish(), prefs.watchFinish());
         setContentView(scene);
         if (style == Prefs.SAVER_DEPTH_AERIAL || style == Prefs.SAVER_AMBIENT_PAN) {
             worker = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());

@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -20,31 +21,70 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 4-mode screensaver shared by in-launcher idle and Android Daydream (ClockDream):
- *   0 = 3D Mechanical Watch (Openworked Flying Tourbillon + 4Hz Balance + Meshed Gears!)
- *   1 = Depth Aerial        (sky + giant translucent clock + peaks + drifting clouds)
- *   2 = OLED Drift Clock    (pure black burn-in-safe wandering thin clock)
- *   3 = Ambient Pan         (slow Ken Burns dimmed wallpaper + drifting clock)
+ * 5-mode screensaver shared by in-launcher idle and Android Daydream (ClockDream):
+ *   0 = 3D Kinetic Time Art (ClockClock Matrix / Harmonic Pendulum Wave / Sisyphus Zen Sand)
+ *   1 = Depth Aerial        (wallpaper + giant translucent clock + peaks + drifting clouds)
+ *   2 = 3D Tourbillon Watch (optional mechanical watch caliber)
+ *   3 = OLED Drift Clock    (pure black burn-in-safe wandering thin clock)
+ *   4 = Ambient Pan         (slow Ken Burns dimmed wallpaper + drifting clock)
  */
 final class SaverScene extends FrameLayout {
 
-    private final int style;
+    interface KineticChangeListener {
+        void onKineticChanged(int mode, int finish);
+    }
+
+    private final KineticTimeView kineticView;
     private final MechanicalWatchView watchView;
     private final CanvasSaverView canvasView;
+    private KineticChangeListener kineticListener;
 
-    SaverScene(Context c, int style, int watchFinish) {
+    SaverScene(Context c, int style, int kineticMode, int kineticFinish, int watchFinish) {
         super(c);
-        this.style = style;
         setBackgroundColor(0xFF000000);
-        if (style == Prefs.SAVER_WATCH_3D) {
+        if (style == Prefs.SAVER_KINETIC_3D) {
+            kineticView = new KineticTimeView(c, kineticMode, kineticFinish);
+            watchView = null;
+            canvasView = null;
+            addView(kineticView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        } else if (style == Prefs.SAVER_WATCH_3D) {
+            kineticView = null;
             watchView = new MechanicalWatchView(c, watchFinish);
             canvasView = null;
             addView(watchView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else {
+            kineticView = null;
             watchView = null;
             canvasView = new CanvasSaverView(c, style);
             addView(canvasView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
+    }
+
+    void setKineticChangeListener(KineticChangeListener l) {
+        this.kineticListener = l;
+    }
+
+    /**
+     * In Kinetic Art mode, Left/Right switches 3D sculptures live and Up/Down cycles
+     * gallery finishes without exiting the screensaver! Any other key wakes Home.
+     */
+    boolean handleSaverKey(int keyCode) {
+        if (kineticView == null) return false;
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            kineticView.cycleMode(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+            if (kineticListener != null) {
+                kineticListener.onKineticChanged(kineticView.currentMode(), kineticView.currentFinish());
+            }
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            kineticView.cycleFinish(keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
+            if (kineticListener != null) {
+                kineticListener.onKineticChanged(kineticView.currentMode(), kineticView.currentFinish());
+            }
+            return true;
+        }
+        return false;
     }
 
     void setLayers(Bitmap wall, Bitmap fg, Bitmap clouds) {
@@ -52,11 +92,13 @@ final class SaverScene extends FrameLayout {
     }
 
     void start() {
+        if (kineticView != null) kineticView.start();
         if (watchView != null) watchView.start();
         if (canvasView != null) canvasView.start();
     }
 
     void stop() {
+        if (kineticView != null) kineticView.stop();
         if (watchView != null) watchView.stop();
         if (canvasView != null) canvasView.stop();
     }

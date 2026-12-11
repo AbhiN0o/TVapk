@@ -14,11 +14,10 @@ import java.util.List;
 
 /**
  * Right-edge slide-over Apple TV Control Center:
- *  - One-click 3D Mechanical Tourbillon Watch Screensaver + Watch Finish switcher
+ *  - Launch 3D Kinetic Time Sculptures (ClockClock / Pendulum Wave / Sisyphus Sand) + Finish
  *  - Direct HDMI / TV Input Switcher
- *  - Quick Wallpaper Next & Source Toggle (Daily UHD / Studio Depth Art)
- *  - Sleep Timer countdown & Late-Night Screen Dimmer
- *  - Now Playing controls, RAM Cleaner, Wi-Fi, Bluetooth, Display & Settings
+ *  - Quick Wallpaper Next, Source Switch, Clock Stretch & Depth Clouds
+ *  - Sleep Timer, Night Dimmer, All Apps Grid, RAM Cleaner & System Settings
  */
 final class ControlCenter extends Overlay {
 
@@ -28,9 +27,11 @@ final class ControlCenter extends Overlay {
         void onCycleDimmer();
         void onNextWallpaper();
         void onCycleWallSource();
+        void onCycleClockStretch();
         void onToggleDepthClouds();
-        void onLaunchWatchScreensaver();
-        void onCycleWatchFinish();
+        void onLaunchKineticSaver();
+        void onCycleKineticMode();
+        void onOpenAllAppsGrid();
         void onFreeRam();
         void onNowPlayingToggle();
         void onNowPlayingNext();
@@ -45,9 +46,9 @@ final class ControlCenter extends Overlay {
     private final GlassPanel drawer;
 
     ControlCenter(Context c, Backdrop backdrop, String statusLine, String sleepLabel,
-                  String dimmerLabel, String sourceLabel, String sceneLabel, boolean depthOn,
-                  String watchFinishLabel, List<TvInputs.Input> inputs, NowPlayingService.Track track,
-                  final Callbacks cb) {
+                  String dimmerLabel, String sourceLabel, String sceneLabel, String stretchLabel,
+                  boolean depthOn, String kineticLabel, List<TvInputs.Input> inputs,
+                  NowPlayingService.Track track, final Callbacks cb) {
         super(c);
 
         View scrim = new View(c);
@@ -100,25 +101,25 @@ final class ControlCenter extends Overlay {
             });
         }
 
-        addSection(c, col, "3D Mechanical Watch & Screensaver");
-        addAction(c, col, "Launch 3D Tourbillon Watch", new Runnable() {
+        addSection(c, col, "3D Kinetic Time Sculptures");
+        addAction(c, col, "Launch: " + kineticLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
                     @Override
                     public void run() {
-                        cb.onLaunchWatchScreensaver();
+                        cb.onLaunchKineticSaver();
                     }
                 });
             }
         });
-        addAction(c, col, "Watch Finish: " + watchFinishLabel, new Runnable() {
+        addAction(c, col, "Switch Sculpture  (Next)", new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
                     @Override
                     public void run() {
-                        cb.onCycleWatchFinish();
+                        cb.onCycleKineticMode();
                     }
                 });
             }
@@ -141,8 +142,8 @@ final class ControlCenter extends Overlay {
             }
         }
 
-        addSection(c, col, "Wallpaper & Atmosphere");
-        addAction(c, col, "Next: " + sceneLabel, new Runnable() {
+        addSection(c, col, "Wallpaper, Glass Clock & Mood");
+        addAction(c, col, "Next Wallpaper: " + sceneLabel, new Runnable() {
             @Override
             public void run() {
                 close(new Runnable() {
@@ -160,6 +161,17 @@ final class ControlCenter extends Overlay {
                     @Override
                     public void run() {
                         cb.onCycleWallSource();
+                    }
+                });
+            }
+        });
+        addAction(c, col, "Clock Height: " + stretchLabel, new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onCycleClockStretch();
                     }
                 });
             }
@@ -198,7 +210,18 @@ final class ControlCenter extends Overlay {
             }
         });
 
-        addSection(c, col, "System & Quick Tools");
+        addSection(c, col, "Apps & System Tools");
+        addAction(c, col, "Open Full All Apps Grid", new Runnable() {
+            @Override
+            public void run() {
+                close(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.onOpenAllAppsGrid();
+                    }
+                });
+            }
+        });
         addAction(c, col, "Clean Background RAM", new Runnable() {
             @Override
             public void run() {

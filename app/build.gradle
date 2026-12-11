@@ -10,8 +10,8 @@ android {
         applicationId 'com.dhruv.home'
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName '4.0-m4'
+        versionCode 6
+        versionName '5.0-m5'
     }
 
     signingConfigs {

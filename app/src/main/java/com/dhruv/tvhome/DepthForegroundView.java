@@ -12,7 +12,7 @@ import android.widget.FrameLayout;
 
 /**
  * Layer 2: Foreground peaks/silhouettes + GPU-drifting volumetric translucent clouds
- * rendered IN FRONT OF DepthClockView so clouds and peaks visibly hide the lower clock.
+ * rendered IN FRONT OF DepthClockView with 2D spatial parallax (X + Y).
  */
 final class DepthForegroundView extends FrameLayout {
 
@@ -51,9 +51,14 @@ final class DepthForegroundView extends FrameLayout {
         updateDrift();
     }
 
-    void setParallax(float px) {
+    void setParallaxX(float px) {
         peakView.setTranslationX(px * 0.65f);
         setTranslationX(px * 0.35f);
+    }
+
+    void setParallaxY(float py) {
+        peakView.setTranslationY(py * 0.65f);
+        setTranslationY(py * 0.35f);
     }
 
     private void updateDrift() {
@@ -110,8 +115,9 @@ final class DepthForegroundView extends FrameLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             if (backdrop.fg == null && backdrop.prevFg == null) return;
-            int pad = Ui.u(42);
-            dst.set(-pad, 0, getWidth() + pad, getHeight());
+            int padX = Ui.u(46);
+            int padY = Ui.u(24);
+            dst.set(-padX, -padY, getWidth() + padX, getHeight() + padY);
             boolean fading = backdrop.prevWall != null;
             if (fading && backdrop.prevFg != null) {
                 paint.setAlpha((int) ((1f - Ui.clamp01(backdrop.fade)) * 255f));
@@ -136,7 +142,8 @@ final class DepthForegroundView extends FrameLayout {
         protected void onDraw(Canvas canvas) {
             if (backdrop.clouds == null && backdrop.prevClouds == null) return;
             int extra = Math.round(getWidth() * 0.14f);
-            dst.set(-extra, 0, getWidth() + extra, getHeight());
+            int padY = Ui.u(20);
+            dst.set(-extra, -padY, getWidth() + extra, getHeight() + padY);
             boolean fading = backdrop.prevWall != null;
             if (fading && backdrop.prevClouds != null) {
                 paint.setAlpha((int) ((1f - Ui.clamp01(backdrop.fade)) * 235f));

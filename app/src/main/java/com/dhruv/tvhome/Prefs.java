@@ -14,31 +14,36 @@ import java.util.Set;
 /** Everything the launcher remembers (SharedPreferences). Small and local. */
 final class Prefs {
 
-    static final int SRC_DAILY_UHD = 0; // Real daily 1920x1080 UHD photography + sky depth mask!
-    static final int SRC_DEPTH = 1;     // 8 cinema-grade procedural fBm depth scenes
-    static final int SRC_THEMES = 2;    // Velvet gradient themes
-    static final int SRC_PHOTOS = 3;    // User photos from wallpapers folder
+    static final int SRC_DAILY_UHD = 0;
+    static final int SRC_DEPTH = 1;
+    static final int SRC_THEMES = 2;
+    static final int SRC_PHOTOS = 3;
 
     static final int FX_FULL = 0;
     static final int FX_BALANCED = 1;
     static final int FX_LITE = 2;
 
-    static final int CLOCK_GLASS_BOLD = 0;
+    static final int CLOCK_LIQUID_GLASS = 0;
     static final int CLOCK_ULTRA_THIN = 1;
     static final int CLOCK_EDITORIAL = 2;
     static final int CLOCK_CRISP = 3;
 
+    static final int STRETCH_IOS26 = 0;      // Signature iOS 26 elongated tall glass clock!
+    static final int STRETCH_ULTRA_TALL = 1; // Full-sky dramatic tall statement clock
+    static final int STRETCH_CLASSIC = 2;    // Standard proportions
+
     static final int LAYOUT_CENTER_DEPTH = 0;
     static final int LAYOUT_TOP_LEFT = 1;
 
-    static final int SHELF_AUTO = 0;
-    static final int SHELF_RECENT = 1;
-    static final int SHELF_OFF = 2;
+    static final int SHELF_IN_DOCK = 0;      // Clean unobstructed sky for giant iOS 26 clock; Recent lives in Dock rows!
+    static final int SHELF_WATCH_NEXT = 1;   // Show Watch Next / Recent floating row above the dock
+    static final int SHELF_OFF = 2;          // Strictly no middle shelf
 
-    static final int SAVER_WATCH_3D = 0;     // 3D Openworked Flying Tourbillon Skeleton Watch!
-    static final int SAVER_DEPTH_AERIAL = 1; // Depth wallpaper + translucent clock + drifting clouds
-    static final int SAVER_DRIFT_OLED = 2;   // Pure black OLED drift clock
-    static final int SAVER_AMBIENT_PAN = 3;  // Slow Ken Burns wallpaper pan
+    static final int SAVER_KINETIC_3D = 0;   // 3D Real-World Kinetic Art Sculptures!
+    static final int SAVER_DEPTH_AERIAL = 1;
+    static final int SAVER_WATCH_3D = 2;     // Optional 3D Tourbillon Watch
+    static final int SAVER_DRIFT_OLED = 3;
+    static final int SAVER_AMBIENT_PAN = 4;
 
     private final SharedPreferences sp;
     private History history;
@@ -72,8 +77,11 @@ final class Prefs {
     boolean parallax() { return sp.getBoolean("parallax", true); }
     void setParallax(boolean v) { sp.edit().putBoolean("parallax", v).apply(); }
 
-    int clockStyle() { return sp.getInt("clockStyle", CLOCK_GLASS_BOLD); }
+    int clockStyle() { return sp.getInt("clockStyle", CLOCK_LIQUID_GLASS); }
     void setClockStyle(int i) { sp.edit().putInt("clockStyle", i).apply(); }
+
+    int clockStretch() { return sp.getInt("clockStretch", STRETCH_IOS26); }
+    void setClockStretch(int i) { sp.edit().putInt("clockStretch", i).apply(); }
 
     int clockLayout() { return sp.getInt("clockLayout", LAYOUT_CENTER_DEPTH); }
     void setClockLayout(int i) { sp.edit().putInt("clockLayout", i).apply(); }
@@ -103,8 +111,8 @@ final class Prefs {
     int cityIndex() { return sp.getInt("cityIndex", 0); }
     void setCityIndex(int i) { sp.edit().putInt("cityIndex", i).apply(); }
 
-    int topShelfMode() { return sp.getInt("topShelfMode", SHELF_AUTO); }
-    void setTopShelfMode(int m) { sp.edit().putInt("topShelfMode", m).apply(); }
+    int topShelfMode() { return sp.getInt("topShelfModeV5", SHELF_IN_DOCK); }
+    void setTopShelfMode(int m) { sp.edit().putInt("topShelfModeV5", m).apply(); }
 
     boolean volumeOverlay() { return sp.getBoolean("volumeOverlay", true); }
     void setVolumeOverlay(boolean v) { sp.edit().putBoolean("volumeOverlay", v).apply(); }
@@ -115,12 +123,18 @@ final class Prefs {
     String bootApp() { return sp.getString("bootApp", ""); }
     void setBootApp(String pkg) { sp.edit().putString("bootApp", pkg == null ? "" : pkg).apply(); }
 
-    // ---- screensaver & 3D mechanical watch ----
+    // ---- 3D kinetic screensaver & optional watch ----
     int saverMin() { return sp.getInt("saverMin", 5); }
     void setSaverMin(int m) { sp.edit().putInt("saverMin", m).apply(); }
 
-    int saverStyle() { return sp.getInt("saverStyleV4", SAVER_WATCH_3D); }
-    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV4", s).apply(); }
+    int saverStyle() { return sp.getInt("saverStyleV5", SAVER_KINETIC_3D); }
+    void setSaverStyle(int s) { sp.edit().putInt("saverStyleV5", s).apply(); }
+
+    int kineticMode() { return sp.getInt("kineticMode", KineticTimeView.MODE_CLOCKCLOCK); }
+    void setKineticMode(int m) { sp.edit().putInt("kineticMode", m).apply(); }
+
+    int kineticFinish() { return sp.getInt("kineticFinish", 0); }
+    void setKineticFinish(int f) { sp.edit().putInt("kineticFinish", f).apply(); }
 
     int watchFinish() { return sp.getInt("watchFinish", 0); }
     void setWatchFinish(int f) { sp.edit().putInt("watchFinish", f).apply(); }

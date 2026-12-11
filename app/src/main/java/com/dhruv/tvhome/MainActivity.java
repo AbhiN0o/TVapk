@@ -26,6 +26,7 @@ import android.view.KeyEvent;
 import android.view.SoundEffectConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -47,12 +48,11 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Dhruv Home - Milestone 4:
- *  - Fixed the 35% horizontal line seam (GlowView square seamless radial gradient)
- *  - Daily 1920x1080 UHD Photography + automatic Sky-Aware Depth Mask
- *  - 8 Cinema-Grade fBm Fractal & Volumetric Cloud Studio Depth Art scenes
- *  - 3D Openworked Flying Tourbillon Mechanical Watch Screensaver (3 finishes)
- *  - tvOS 26 Liquid Glass UI, Control Center, Top Shelf Watch Next, Now Playing & Live Weather
+ * Dhruv Home - Milestone 5:
+ *  - iOS 26 Stretched Tall Liquid Glass Clock with live optical wallpaper refraction
+ *  - Vertical Row-Rolling DockDeck (Down smoothly swaps front row -> Recent / Media / Games / Tools)
+ *  - 3 Real-World 3D Kinetic Time Sculptures (ClockClock Matrix, Harmonic Pendulum Wave, Sisyphus Zen Sand)
+ *  - 2D Spatial Camera Parallax (X + Y), Cinematic App Launch/Return Breath, Daily UHD + Cinema fBm Art
  */
 public class MainActivity extends Activity implements Overlay.Host {
 
@@ -60,6 +60,7 @@ public class MainActivity extends Activity implements Overlay.Host {
     private static final int[] DIMMER_ALPHA = {0x00000000, 0x42000000, 0x76000000, 0xA8000000};
     private static final String[] DIMMER_LABELS = {"Off", "25%", "45%", "65%"};
     private static final String[] SOURCE_NAMES = {"Daily UHD Photos", "Studio Depth Art", "Velvet Themes", "My Photos"};
+    private static final String[] STRETCH_NAMES = {"Tall (iOS 26)", "Ultra-Tall Glass", "Classic"};
     private static boolean bootAutoLaunchChecked;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -75,25 +76,25 @@ public class MainActivity extends Activity implements Overlay.Host {
     private GlowView glow;
     private FrameLayout content;
     private GlassPanel dockGlass;
-    private Dock dock;
+    private DockDeck dockDeck;
 
     private LinearLayout shelf;
     private TextView shelfTitle;
-    private Dock shelfDock;
     private HorizontalScrollView watchScroll;
     private LinearLayout watchRow;
 
     private TextView hint;
     private Pill pillNowPlaying;
-    private Pill pillWatch;
+    private Pill pillKinetic;
     private Pill pillControl;
     private Pill pillSettings;
     private View dimmerVeil;
     private VolumeOverlay volumeOverlay;
 
-    private final ArrayList<AppTile> dockTiles = new ArrayList<>();
-    private final ArrayList<AppTile> shelfTiles = new ArrayList<>();
+    private Spring verticalParallaxSpring;
+
     private final HashMap<String, CardArt> artCache = new HashMap<>();
+    private List<CardArt> cachedAllLaunchable = new ArrayList<>();
     private String lastFocusedPkg;
 
     private static final class Entry {
@@ -193,6 +194,12 @@ public class MainActivity extends Activity implements Overlay.Host {
         applyDimmer();
         applyDepthVisualSettings();
 
+        // Smooth stage settle-in when returning from an app
+        if (content.getAlpha() < 0.99f || content.getScaleX() < 0.99f) {
+            content.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(240L).setInterpolator(new DecelerateInterpolator(2f)).start();
+        }
+
         if (heavyReleased) {
             heavyReleased = false;
             appsDirty = true;
@@ -207,8 +214,8 @@ public class MainActivity extends Activity implements Overlay.Host {
         }
         refreshWeather(false);
 
-        if (appsDirty || dockTiles.isEmpty()) loadApps();
-        else refreshTopShelf();
+        if (appsDirty || dockDeck.rowCount() == 0) loadApps();
+        else refreshOptionalWatchNextShelf();
 
         scheduleRotation();
         scheduleIdle();
@@ -247,9 +254,10 @@ public class MainActivity extends Activity implements Overlay.Host {
         closeOverlaysNow();
         if (saver != null) hideSaver();
         if (reorderTile != null) endReorder();
-        if (!dockTiles.isEmpty()) {
-            dock.scrollToStart();
-            dockTiles.get(0).requestFocus();
+        dockDeck.jumpToRow0();
+        Dock d = dockDeck.dockAt(0);
+        if (d != null && !d.tiles().isEmpty()) {
+            d.tiles().get(0).requestFocus();
         }
         scheduleIdle();
     }
@@ -273,12 +281,11 @@ public class MainActivity extends Activity implements Overlay.Host {
         closeOverlaysNow();
         backdrop.clear();
         dockGlass.releaseShaders();
-        dock.clearTiles();
-        shelfDock.clearTiles();
+        depthClock.releaseShaders();
+        dockDeck.clearAll();
         watchRow.removeAllViews();
-        dockTiles.clear();
-        shelfTiles.clear();
         artCache.clear();
+        cachedAllLaunchable.clear();
         AppTile.releaseShared();
         GlowView.releaseShared();
         TopShelf.clearCache();
@@ -293,6 +300,10 @@ public class MainActivity extends Activity implements Overlay.Host {
             endReorder();
         } else if (!stack.isEmpty()) {
             stack.get(stack.size() - 1).overlay.handleBack();
+        } else if (dockDeck.currentRowIndex() > 0) {
+            // Back from lower rows smoothly glides right back up to Favorites!
+            dockDeck.jumpToRow0();
+            focusDock();
         } else if (getCurrentFocus() instanceof Pill) {
             focusDock();
         }
@@ -311,8 +322,15 @@ public class MainActivity extends Activity implements Overlay.Host {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
 
+        // Inside Kinetic Art screensaver: Left/Right switches sculptures, Up/Down switches finish!
         if (saver != null) {
-            if (down) hideSaver();
+            if (down) {
+                if (saver.handleSaverKey(code)) {
+                    if (prefs.sounds()) root.playSoundEffect(SoundEffectConstants.CLICK);
+                    return true;
+                }
+                hideSaver();
+            }
             return true;
         }
         if (reorderTile != null && isNavKey(code)) {
@@ -326,7 +344,6 @@ public class MainActivity extends Activity implements Overlay.Host {
             return true;
         }
 
-        // Menu / Info opens Control Center; Channel Up/Down cycles wallpapers effortlessly!
         if (down && e.getRepeatCount() == 0 && stack.isEmpty()) {
             if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_INFO) {
                 openControlCenter();
@@ -354,26 +371,58 @@ public class MainActivity extends Activity implements Overlay.Host {
             AppTile.dirX = dx;
             AppTile.dirY = dy;
         }
+
         View before = getCurrentFocus();
+
+        // Intercept Up/Down on the Rolling Dock Deck for buttery vertical row switching!
+        if (dpad && dy != 0 && stack.isEmpty() && before instanceof AppTile) {
+            AppTile tile = (AppTile) before;
+            if (tile.kind == AppTile.KIND_DOCK) {
+                if (dy == 1) {
+                    if (dockDeck.rollRow(1, tile)) {
+                        if (prefs.sounds()) root.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN);
+                        return true;
+                    } else {
+                        triggerBump(tile, 0, 1);
+                        return true;
+                    }
+                } else { // dy == -1 (Up)
+                    if (dockDeck.currentRowIndex() > 0) {
+                        dockDeck.rollRow(-1, tile);
+                        if (prefs.sounds()) root.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
+                        return true;
+                    } else {
+                        // Move cleanly up to Watch Next (if shown) or Top Bar Pills
+                        if (shelf.getVisibility() == View.VISIBLE && watchRow.getChildCount() > 0) {
+                            watchRow.getChildAt(0).requestFocus();
+                        } else {
+                            pillKinetic.requestFocus();
+                        }
+                        if (prefs.sounds()) root.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
+                        return true;
+                    }
+                }
+            }
+        }
+
         boolean handled = super.dispatchKeyEvent(e);
         if (dpad) {
             View after = getCurrentFocus();
             if (after != before && after != null) {
                 if (prefs.sounds()) root.playSoundEffect(soundFor(dx, dy));
             } else if (before instanceof AppTile && stack.isEmpty()) {
-                AppTile t = (AppTile) before;
-                if (dy == 1 && t.kind == AppTile.KIND_DOCK) {
-                    openAllApps();
-                } else {
-                    long now = System.currentTimeMillis();
-                    if (now - lastBumpAt > 350) {
-                        lastBumpAt = now;
-                        t.bump(dx, dy);
-                    }
-                }
+                triggerBump((AppTile) before, dx, dy);
             }
         }
         return handled;
+    }
+
+    private void triggerBump(AppTile t, int dx, int dy) {
+        long now = System.currentTimeMillis();
+        if (now - lastBumpAt > 300) {
+            lastBumpAt = now;
+            t.bump(dx, dy);
+        }
     }
 
     private void handleVolumeKey(int keyCode) {
@@ -415,10 +464,12 @@ public class MainActivity extends Activity implements Overlay.Host {
         root.addView(wallLayer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        depthClock = new DepthClockView(this);
+        // Layer 1: Giant iOS 26 Stretched Liquid Glass Clock with real Wallpaper Refraction!
+        depthClock = new DepthClockView(this, backdrop);
         root.addView(depthClock, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        // Layer 2: Foreground Peaks + Volumetric Drifting Clouds OVER the stretched clock!
         depthFg = new DepthForegroundView(this, backdrop);
         root.addView(depthFg, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -432,17 +483,34 @@ public class MainActivity extends Activity implements Overlay.Host {
         root.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        // Smooth vertical camera parallax spring when rolling rows up & down!
+        verticalParallaxSpring = new Spring(220f, 0.88f, 0.1f, new Spring.Listener() {
+            @Override
+            public void onSpring(float py) {
+                if (!prefs.parallax() || fxTier == Prefs.FX_LITE) {
+                    wallLayer.setTranslationY(0f);
+                    depthClock.setTranslationY(0f);
+                    depthFg.setParallaxY(0f);
+                    return;
+                }
+                wallLayer.setTranslationY(py * 0.28f);
+                depthClock.setTranslationY(py * 0.55f);
+                depthFg.setParallaxY(py * 1.05f);
+            }
+        });
+        verticalParallaxSpring.set(0f);
+
         // ---- top bar quick pills ----
         LinearLayout pills = new LinearLayout(this);
         pills.setOrientation(LinearLayout.HORIZONTAL);
         pillNowPlaying = new Pill(this, "");
-        pillNowPlaying.setMaxWidth(Ui.u(390));
+        pillNowPlaying.setMaxWidth(Ui.u(370));
         pillNowPlaying.setVisibility(View.GONE);
-        pillWatch = new Pill(this, "3D Watch");
+        pillKinetic = new Pill(this, "Kinetic Art");
         pillControl = new Pill(this, "Control");
         pillSettings = new Pill(this, "Settings");
 
-        Pill[] all = {pillNowPlaying, pillWatch, pillControl, pillSettings};
+        Pill[] all = {pillNowPlaying, pillKinetic, pillControl, pillSettings};
         for (int i = 0; i < all.length; i++) {
             all[i].setId(View.generateViewId());
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
@@ -472,10 +540,10 @@ public class MainActivity extends Activity implements Overlay.Host {
                 }, 350L);
             }
         });
-        pillWatch.setOnClickListener(new View.OnClickListener() {
+        pillKinetic.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showWatchSaverNow();
+                showSaver(Prefs.SAVER_KINETIC_3D);
             }
         });
         pillControl.setOnClickListener(new View.OnClickListener() {
@@ -493,28 +561,21 @@ public class MainActivity extends Activity implements Overlay.Host {
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.RIGHT);
-        plp.topMargin = Ui.u(48);
+        plp.topMargin = Ui.u(46);
         plp.rightMargin = Ui.u(74);
         content.addView(pills, plp);
 
-        // ---- Top Shelf: Watch Next posters OR Recent / Suggested ----
+        // ---- Optional Floating Watch Next Shelf (only when user selects Above-Dock mode) ----
         shelf = new LinearLayout(this);
         shelf.setOrientation(LinearLayout.VERTICAL);
         shelf.setClipChildren(false);
         shelfTitle = new TextView(this);
-        style(shelfTitle, 26f, 0xD4FFFFFF);
+        style(shelfTitle, 25f, 0xD8FFFFFF);
         LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         stl.leftMargin = Ui.u(104);
-        stl.bottomMargin = Ui.u(6);
+        stl.bottomMargin = Ui.u(4);
         shelf.addView(shelfTitle, stl);
-
-        shelfDock = new Dock(this, 240, 30, 48, 48, 22, 60);
-        LinearLayout.LayoutParams sdl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(220));
-        sdl.leftMargin = Ui.u(56);
-        sdl.rightMargin = Ui.u(56);
-        shelf.addView(shelfDock, sdl);
 
         watchScroll = new HorizontalScrollView(this);
         watchScroll.setHorizontalScrollBarEnabled(false);
@@ -523,21 +584,20 @@ public class MainActivity extends Activity implements Overlay.Host {
         watchRow = new LinearLayout(this);
         watchRow.setOrientation(LinearLayout.HORIZONTAL);
         watchRow.setClipChildren(false);
-        watchRow.setPadding(Ui.u(96), Ui.u(18), Ui.u(96), Ui.u(18));
+        watchRow.setPadding(Ui.u(96), Ui.u(14), Ui.u(96), Ui.u(14));
         watchScroll.addView(watchRow, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        watchScroll.setVisibility(View.GONE);
         shelf.addView(watchScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(214)));
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(204)));
 
         FrameLayout.LayoutParams shl = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM);
-        shl.bottomMargin = Ui.u(372);
+        shl.bottomMargin = Ui.u(418);
         shelf.setVisibility(View.GONE);
         content.addView(shelf, shl);
 
-        // ---- SIBLING Liquid Glass Dock Backdrop + Dock ----
+        // ---- SIBLING Liquid Glass Dock Backdrop (never redraws during scrolling or rolling!) ----
         FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(316), Gravity.BOTTOM);
         glp.leftMargin = Ui.u(48);
@@ -545,27 +605,34 @@ public class MainActivity extends Activity implements Overlay.Host {
         glp.bottomMargin = Ui.u(42);
 
         dockGlass = new GlassPanel(this, backdrop, Ui.uf(48f));
-        dockGlass.setTint(0x30FFFFFF, 0x14FFFFFF);
+        dockGlass.setTint(0x2EFFFFFF, 0x12FFFFFF);
         content.addView(dockGlass, glp);
 
-        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(316), Gravity.BOTTOM);
-        dlp.leftMargin = Ui.u(48);
-        dlp.rightMargin = Ui.u(48);
-        dlp.bottomMargin = Ui.u(42);
-        dock = new Dock(this, 312, 38, 56, 56, 36, 100);
-        dock.setScrollListener(new Dock.ScrollListener() {
+        // ---- Vertical Row-Rolling DockDeck (tabs cleanly above dockGlass + rolling rows inside!) ----
+        FrameLayout.LayoutParams deckLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.u(370), Gravity.BOTTOM);
+        deckLp.leftMargin = Ui.u(48);
+        deckLp.rightMargin = Ui.u(48);
+        deckLp.bottomMargin = Ui.u(42);
+        dockDeck = new DockDeck(this);
+        dockDeck.setCallbacks(new DockDeck.Callbacks() {
             @Override
-            public void onDockScroll(float offsetPx, float maxOffsetPx) {
-                applyParallax(offsetPx, maxOffsetPx);
+            public void onRowChanged(int rowIndex, int rowCount, String title) {
+                float normY = rowCount <= 1 ? 0f : (rowIndex / (float) (rowCount - 1));
+                verticalParallaxSpring.animateTo(-normY * Ui.uf(28f));
+            }
+
+            @Override
+            public void onRowHorizontalScroll(float offsetPx, float maxOffsetPx) {
+                applyParallaxX(offsetPx, maxOffsetPx);
             }
         });
-        content.addView(dock, dlp);
+        content.addView(dockDeck, deckLp);
 
         // ---- subtle hint bar under the dock ----
         hint = new TextView(this);
         hint.setTextColor(0x88FFFFFF);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(21f));
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(20f));
         hint.setIncludeFontPadding(false);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -591,29 +658,31 @@ public class MainActivity extends Activity implements Overlay.Host {
         updateGreetingAndClock();
     }
 
-    private void applyParallax(float offsetPx, float maxOffsetPx) {
+    private void applyParallaxX(float offsetPx, float maxOffsetPx) {
         if (!prefs.parallax() || fxTier == Prefs.FX_LITE) {
             wallLayer.setTranslationX(0f);
             depthClock.setTranslationX(0f);
-            depthFg.setParallax(0f);
+            depthFg.setParallaxX(0f);
             return;
         }
         float norm = maxOffsetPx <= 1f ? 0f : (offsetPx / maxOffsetPx) - 0.5f;
-        float maxShift = Ui.uf(36f);
-        float shift = -norm * maxShift;
+        float shift = -norm * Ui.uf(38f);
         wallLayer.setTranslationX(shift * 0.25f);
         depthClock.setTranslationX(shift * 0.50f);
-        depthFg.setParallax(shift * 1.10f);
+        depthFg.setParallaxX(shift * 1.12f);
     }
 
     private void applyDepthVisualSettings() {
-        depthClock.setStyle(prefs.clockStyle(), prefs.clockLayout());
+        depthClock.setStyle(prefs.clockStyle(), prefs.clockStretch(), prefs.clockLayout());
         depthFg.setDepthVisible(prefs.depthMask());
         depthFg.setDriftEnabled(prefs.cloudDrift() && fxTier != Prefs.FX_LITE);
         if (!prefs.parallax() || fxTier == Prefs.FX_LITE) {
             wallLayer.setTranslationX(0f);
+            wallLayer.setTranslationY(0f);
             depthClock.setTranslationX(0f);
-            depthFg.setParallax(0f);
+            depthClock.setTranslationY(0f);
+            depthFg.setParallaxX(0f);
+            depthFg.setParallaxY(0f);
         }
     }
 
@@ -630,7 +699,7 @@ public class MainActivity extends Activity implements Overlay.Host {
     }
 
     private void resetHint() {
-        String s = "Down: All Apps   \u00B7   Hold OK: Options   \u00B7   CH+/CH-: Next Wallpaper";
+        String s = "Up / Down: Switch App Rows   \u00B7   Hold OK: Options   \u00B7   CH+/CH-: Wallpaper";
         if (sleepEndAtMs > System.currentTimeMillis()) {
             long remMin = Math.max(1L, (sleepEndAtMs - System.currentTimeMillis() + 59999L) / 60000L);
             s += "   \u00B7   Sleep in " + remMin + "m";
@@ -652,43 +721,33 @@ public class MainActivity extends Activity implements Overlay.Host {
         @Override
         public void onTileFocused(AppTile tile) {
             lastFocusedPkg = tile.pkg;
-            dock.ensureVisible(tile);
-            glow.setColor(tile.art.accent);
-        }
-    };
-
-    private final AppTile.FocusCallback shelfFocus = new AppTile.FocusCallback() {
-        @Override
-        public void onTileFocused(AppTile tile) {
-            shelfDock.ensureVisible(tile);
+            Dock d = dockDeck.activeDock();
+            if (d != null) d.ensureVisible(tile);
             glow.setColor(tile.art.accent);
         }
     };
 
     private void focusDock() {
+        Dock d = dockDeck.activeDock();
+        if (d == null) return;
+        List<AppTile> list = d.tiles();
         AppTile target = null;
         if (lastFocusedPkg != null) {
-            for (AppTile t : dockTiles) {
+            for (AppTile t : list) {
                 if (t.pkg.equals(lastFocusedPkg)) {
                     target = t;
                     break;
                 }
             }
         }
-        if (target == null && !dockTiles.isEmpty()) target = dockTiles.get(0);
+        if (target == null && !list.isEmpty()) target = list.get(0);
         if (target != null) target.requestFocus();
     }
 
     private void focusShelfOrDock() {
-        if (shelf.getVisibility() == View.VISIBLE) {
-            if (watchScroll.getVisibility() == View.VISIBLE && watchRow.getChildCount() > 0) {
-                watchRow.getChildAt(0).requestFocus();
-                return;
-            }
-            if (shelfDock.getVisibility() == View.VISIBLE && !shelfTiles.isEmpty()) {
-                shelfTiles.get(0).requestFocus();
-                return;
-            }
+        if (shelf.getVisibility() == View.VISIBLE && watchRow.getChildCount() > 0) {
+            watchRow.getChildAt(0).requestFocus();
+            return;
         }
         focusDock();
     }
@@ -757,7 +816,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         content.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
     }
 
-    // ================================================================== apps
+    // ================================================================== apps & rolling deck rows
 
     private final Runnable reloadApps = new Runnable() {
         @Override
@@ -788,6 +847,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         return want;
     }
 
+    /** Loads ALL launchable apps once off-thread and builds the rolling dock rows! */
     private void loadApps() {
         if (appsLoading) {
             reloadAfter = true;
@@ -796,24 +856,30 @@ public class MainActivity extends Activity implements Overlay.Host {
         appsLoading = true;
         appsDirty = false;
         final PackageManager pm = getPackageManager();
-        final List<String> want = dockWanted();
+        final String self = getPackageName();
+        final List<String> favWanted = dockWanted();
         final Map<String, String> labels = prefs.allCustomLabels();
         worker.execute(new Runnable() {
             @Override
             public void run() {
-                final List<CardArt> arts = CardArt.loadAll(pm, want, 312, labels);
-                final CardArt all = CardArt.allApps(312);
+                // Collect every launchable app + favorites in one unified pass (no duplicate bitmap decoding!)
+                List<String> allPkgs = AppList.launchable(pm, self);
+                for (String fp : favWanted) {
+                    if (!allPkgs.contains(fp)) allPkgs.add(fp);
+                }
+                final List<CardArt> loaded = CardArt.loadAll(pm, allPkgs, 312, labels);
+                final CardArt allCard = CardArt.allApps(312);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
-                        applyApps(arts, all);
+                        applyApps(loaded, favWanted, allCard);
                     }
                 });
             }
         });
     }
 
-    private void applyApps(List<CardArt> arts, CardArt allCard) {
+    private void applyApps(List<CardArt> loaded, List<String> favWanted, CardArt allCard) {
         appsLoading = false;
         if (destroyed) return;
         if (heavyReleased) {
@@ -824,31 +890,109 @@ public class MainActivity extends Activity implements Overlay.Host {
             reorderTile = null;
             resetHint();
         }
+
+        artCache.clear();
+        cachedAllLaunchable = new ArrayList<>(loaded);
+        for (CardArt a : loaded) artCache.put(a.pkg, a);
+
+        Set<String> hidden = prefs.hidden();
         boolean firstBuild = !initialFocusDone;
-        dockTiles.clear();
+        int keepRow = dockDeck.currentRowIndex();
+
+        ArrayList<DockDeck.RowData> rowList = new ArrayList<>();
+
+        // --- Row 0: Favorites (your custom dock order + All Apps card at the end) ---
+        ArrayList<AppTile> favTiles = new ArrayList<>();
         int idx = 0;
-        for (CardArt a : arts) {
-            artCache.put(a.pkg, a);
-            AppTile t = makeTile(a, AppTile.KIND_DOCK, 312);
-            if (firstBuild && idx < 7) t.animateEntrance(idx * 28);
-            dockTiles.add(t);
-            idx++;
+        for (String pkg : favWanted) {
+            CardArt a = artCache.get(pkg);
+            if (a != null && !hidden.contains(pkg)) {
+                AppTile t = makeTile(a, AppTile.KIND_DOCK, 312);
+                if (firstBuild && idx < 7) t.animateEntrance(idx * 24);
+                favTiles.add(t);
+                idx++;
+            }
         }
         AppTile allTile = makeTile(allCard, AppTile.KIND_DOCK, 312);
-        if (firstBuild && idx < 7) allTile.animateEntrance(idx * 28);
-        dockTiles.add(allTile);
-        dock.setTiles(dockTiles);
+        if (firstBuild && idx < 7) allTile.animateEntrance(idx * 24);
+        favTiles.add(allTile);
+        rowList.add(new DockDeck.RowData("Favorites", favTiles));
+
+        // --- Row 1: Recent / Suggested (smoothly integrated right into the rolling dock!) ---
+        if (prefs.topShelfMode() == Prefs.SHELF_IN_DOCK) {
+            ArrayList<String> recentPkgs = new ArrayList<>();
+            for (String p : prefs.recents(10)) {
+                if (!hidden.contains(p) && artCache.containsKey(p) && !recentPkgs.contains(p)) {
+                    recentPkgs.add(p);
+                }
+            }
+            if (recentPkgs.size() < 4) {
+                int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+                for (String p : prefs.suggested(hr, 8, new HashSet<>(recentPkgs))) {
+                    if (!hidden.contains(p) && artCache.containsKey(p) && !recentPkgs.contains(p)) {
+                        recentPkgs.add(p);
+                    }
+                }
+            }
+            if (!recentPkgs.isEmpty()) {
+                ArrayList<AppTile> rTiles = new ArrayList<>();
+                for (String p : recentPkgs) {
+                    rTiles.add(makeTile(artCache.get(p), AppTile.KIND_DOCK, 312));
+                }
+                rowList.add(new DockDeck.RowData("Recent", rTiles));
+            }
+        }
+
+        // --- Row 2..4: Curated Category Rows (Streaming & Media / Games / Tools) ---
+        ArrayList<CardArt> media = new ArrayList<>();
+        ArrayList<CardArt> games = new ArrayList<>();
+        ArrayList<CardArt> tools = new ArrayList<>();
+        for (CardArt a : loaded) {
+            if (hidden.contains(a.pkg)) continue;
+            if (a.category == CardArt.CAT_MEDIA) media.add(a);
+            else if (a.category == CardArt.CAT_GAMES) games.add(a);
+            else tools.add(a);
+        }
+        Comparator<CardArt> byName = new Comparator<CardArt>() {
+            @Override
+            public int compare(CardArt a, CardArt b) {
+                return a.label.compareToIgnoreCase(b.label);
+            }
+        };
+        Collections.sort(media, byName);
+        Collections.sort(games, byName);
+        Collections.sort(tools, byName);
+
+        if (!media.isEmpty()) {
+            ArrayList<AppTile> mTiles = new ArrayList<>();
+            for (CardArt a : media) mTiles.add(makeTile(a, AppTile.KIND_DOCK, 312));
+            rowList.add(new DockDeck.RowData("Media", mTiles));
+        }
+        if (!games.isEmpty()) {
+            ArrayList<AppTile> gTiles = new ArrayList<>();
+            for (CardArt a : games) gTiles.add(makeTile(a, AppTile.KIND_DOCK, 312));
+            rowList.add(new DockDeck.RowData("Games", gTiles));
+        }
+        if (!tools.isEmpty()) {
+            ArrayList<AppTile> uTiles = new ArrayList<>();
+            for (CardArt a : tools) uTiles.add(makeTile(a, AppTile.KIND_DOCK, 312));
+            rowList.add(new DockDeck.RowData("Tools", uTiles));
+        }
+
+        dockDeck.setRows(rowList, keepRow);
 
         if (stack.isEmpty() && (!initialFocusDone || getCurrentFocus() == null)) {
             initialFocusDone = true;
-            dock.post(new Runnable() {
+            dockDeck.post(new Runnable() {
                 @Override
                 public void run() {
                     if (!destroyed && stack.isEmpty()) focusDock();
                 }
             });
         }
-        refreshTopShelf();
+
+        refreshOptionalWatchNextShelf();
+
         if (reloadAfter) {
             reloadAfter = false;
             loadApps();
@@ -858,7 +1002,7 @@ public class MainActivity extends Activity implements Overlay.Host {
     private AppTile makeTile(CardArt a, int kind, int designW) {
         AppTile t = new AppTile(this, a, fxTier, designW);
         t.kind = kind;
-        t.setFocusCallback(kind == AppTile.KIND_DOCK ? dockFocus : shelfFocus);
+        t.setFocusCallback(dockFocus);
         t.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -877,44 +1021,38 @@ public class MainActivity extends Activity implements Overlay.Host {
         return t;
     }
 
-    // ---- Top Shelf ----
+    // ---- Optional Floating Watch Next Shelf (when user opts into Above-Dock Watch Next) ----
 
-    private void refreshTopShelf() {
+    private void refreshOptionalWatchNextShelf() {
         if (heavyReleased || destroyed) return;
-        int mode = prefs.topShelfMode();
-        if (mode == Prefs.SHELF_OFF) {
-            shelfDock.clearTiles();
+        if (prefs.topShelfMode() != Prefs.SHELF_WATCH_NEXT || !TopShelf.hasPermission(this)) {
             watchRow.removeAllViews();
             shelf.setVisibility(View.GONE);
             depthClock.setShelfShown(false);
             return;
         }
-        if (mode == Prefs.SHELF_AUTO && TopShelf.hasPermission(this)) {
-            worker.execute(new Runnable() {
-                @Override
-                public void run() {
-                    final List<TopShelf.Program> programs = TopShelf.loadWatchNext(MainActivity.this, 10);
-                    main.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (destroyed || heavyReleased) return;
-                            if (!programs.isEmpty()) {
-                                buildWatchNextShelf(programs);
-                            } else {
-                                refreshRecentShelf();
-                            }
+        worker.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<TopShelf.Program> programs = TopShelf.loadWatchNext(MainActivity.this, 10);
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (destroyed || heavyReleased) return;
+                        if (programs.isEmpty()) {
+                            watchRow.removeAllViews();
+                            shelf.setVisibility(View.GONE);
+                            depthClock.setShelfShown(false);
+                        } else {
+                            buildWatchNextShelf(programs);
                         }
-                    });
-                }
-            });
-            return;
-        }
-        refreshRecentShelf();
+                    }
+                });
+            }
+        });
     }
 
     private void buildWatchNextShelf(List<TopShelf.Program> programs) {
-        shelfDock.clearTiles();
-        shelfDock.setVisibility(View.GONE);
         watchRow.removeAllViews();
         for (int i = 0; i < programs.size(); i++) {
             final TopShelf.Program p = programs.get(i);
@@ -939,73 +1077,6 @@ public class MainActivity extends Activity implements Overlay.Host {
             watchRow.addView(tile, lp);
         }
         shelfTitle.setText("Continue Watching");
-        watchScroll.setVisibility(View.VISIBLE);
-        shelf.setVisibility(View.VISIBLE);
-        depthClock.setShelfShown(true);
-    }
-
-    private void refreshRecentShelf() {
-        watchRow.removeAllViews();
-        watchScroll.setVisibility(View.GONE);
-        shelfDock.setVisibility(View.VISIBLE);
-
-        final int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        Set<String> hidden = prefs.hidden();
-        final ArrayList<String> list = new ArrayList<>();
-        final List<String> recents = prefs.recents(10);
-        for (String p : recents) {
-            if (!hidden.contains(p) && !list.contains(p)) list.add(p);
-        }
-        if (list.size() < 4) {
-            for (String p : prefs.suggested(hour, 8, new HashSet<>(list))) {
-                if (!hidden.contains(p) && !list.contains(p)) list.add(p);
-                if (list.size() >= 6) break;
-            }
-        }
-        while (list.size() > 8) list.remove(list.size() - 1);
-        final boolean fromRecents = !recents.isEmpty();
-
-        ArrayList<String> missing = new ArrayList<>();
-        for (String p : list) {
-            if (!artCache.containsKey(p)) missing.add(p);
-        }
-        if (missing.isEmpty()) {
-            buildRecentShelf(list, fromRecents);
-            return;
-        }
-        final PackageManager pm = getPackageManager();
-        final List<String> toLoad = missing;
-        final Map<String, String> labels = prefs.allCustomLabels();
-        worker.execute(new Runnable() {
-            @Override
-            public void run() {
-                final List<CardArt> arts = CardArt.loadAll(pm, toLoad, 312, labels);
-                main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (destroyed || heavyReleased) return;
-                        for (CardArt a : arts) artCache.put(a.pkg, a);
-                        buildRecentShelf(list, fromRecents);
-                    }
-                });
-            }
-        });
-    }
-
-    private void buildRecentShelf(List<String> pkgs, boolean fromRecents) {
-        shelfTiles.clear();
-        for (String p : pkgs) {
-            CardArt a = artCache.get(p);
-            if (a != null) shelfTiles.add(makeTile(a, AppTile.KIND_SHELF, 240));
-        }
-        if (shelfTiles.isEmpty()) {
-            shelfDock.clearTiles();
-            shelf.setVisibility(View.GONE);
-            depthClock.setShelfShown(false);
-            return;
-        }
-        shelfTitle.setText(fromRecents ? "Recent" : "Suggested for now");
-        shelfDock.setTiles(shelfTiles);
         shelf.setVisibility(View.VISIBLE);
         depthClock.setShelfShown(true);
     }
@@ -1019,6 +1090,10 @@ public class MainActivity extends Activity implements Overlay.Host {
         }
         if (t.launch == null) return;
         prefs.recordLaunch(t.pkg, Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+        // Subtle cinematic launch breath
+        if (fxTier != Prefs.FX_LITE) {
+            content.animate().alpha(0.75f).scaleX(0.97f).scaleY(0.97f).setDuration(160L).start();
+        }
         try {
             View card = t.cardView();
             ActivityOptions opts = ActivityOptions.makeScaleUpAnimation(
@@ -1028,6 +1103,9 @@ public class MainActivity extends Activity implements Overlay.Host {
             try {
                 startActivity(t.launch);
             } catch (Exception ignored) {
+                content.setAlpha(1f);
+                content.setScaleX(1f);
+                content.setScaleY(1f);
             }
         }
     }
@@ -1051,29 +1129,20 @@ public class MainActivity extends Activity implements Overlay.Host {
                 launchTile(t);
             }
         }));
-        if (t.kind == AppTile.KIND_DOCK) {
-            items.add(new ActionSheet.Item("Move", new Runnable() {
+        if (t.kind == AppTile.KIND_DOCK && dockDeck.currentRowIndex() == 0 && stack.isEmpty()) {
+            items.add(new ActionSheet.Item("Move in Favorites", new Runnable() {
                 @Override
                 public void run() {
                     beginReorder(t);
                 }
             }));
         }
-        items.add(new ActionSheet.Item(inDock ? "Remove from dock" : "Add to dock", new Runnable() {
+        items.add(new ActionSheet.Item(inDock ? "Remove from Favorites" : "Add to Favorites", new Runnable() {
             @Override
             public void run() {
                 setInDock(pkg, !dockContains(pkg));
             }
         }));
-        if (t.kind == AppTile.KIND_SHELF) {
-            items.add(new ActionSheet.Item("Remove from Recent", new Runnable() {
-                @Override
-                public void run() {
-                    prefs.removeRecent(pkg);
-                    refreshTopShelf();
-                }
-            }));
-        }
         items.add(new ActionSheet.Item("Rename app", new Runnable() {
             @Override
             public void run() {
@@ -1135,7 +1204,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         prefs.setDockOrder(order);
         appsDirty = true;
         loadApps();
-        Toast.makeText(this, in ? "Added to dock" : "Removed from dock", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, in ? "Added to Favorites" : "Removed from Favorites", Toast.LENGTH_SHORT).show();
     }
 
     private void setHidden(String pkg, boolean hide) {
@@ -1158,10 +1227,11 @@ public class MainActivity extends Activity implements Overlay.Host {
         }
     }
 
-    // ---- reorder mode ----
+    // ---- reorder mode (Favorites Row 0) ----
 
     private void beginReorder(AppTile t) {
-        if (t.kind != AppTile.KIND_DOCK || !dockTiles.contains(t)) return;
+        Dock favDock = dockDeck.dockAt(0);
+        if (favDock == null || !favDock.tiles().contains(t)) return;
         reorderTile = t;
         t.setGrabbed(true);
         t.requestFocus();
@@ -1171,10 +1241,11 @@ public class MainActivity extends Activity implements Overlay.Host {
     private boolean handleReorderKey(KeyEvent e) {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        Dock favDock = dockDeck.dockAt(0);
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (down) {
+            if (down && favDock != null) {
                 int dir = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1;
-                if (dock.move(reorderTile, dir, dock.count() - 2) && prefs.sounds()) {
+                if (favDock.move(reorderTile, dir, favDock.count() - 2) && prefs.sounds()) {
                     root.playSoundEffect(soundFor(dir, 0));
                 }
             }
@@ -1191,8 +1262,10 @@ public class MainActivity extends Activity implements Overlay.Host {
         reorderTile.setGrabbed(false);
         reorderTile = null;
         resetHint();
+        Dock favDock = dockDeck.dockAt(0);
+        if (favDock == null) return;
         ArrayList<String> shown = new ArrayList<>();
-        for (AppTile t : dock.tiles()) {
+        for (AppTile t : favDock.tiles()) {
             if (!t.art.isAllApps()) shown.add(t.pkg);
         }
         ArrayList<String> merged = new ArrayList<>(shown);
@@ -1202,7 +1275,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         prefs.setDockOrder(merged);
     }
 
-    // ---- All Apps ----
+    // ---- All Apps Grid (available via All Apps card or Control Center) ----
 
     private final AllAppsScreen.Callbacks allAppsCallbacks = new AllAppsScreen.Callbacks() {
         @Override
@@ -1258,7 +1331,7 @@ public class MainActivity extends Activity implements Overlay.Host {
         allApps.setApps(shown, hidden, fxTier, focusPkg);
     }
 
-    // ================================================================== screensaver & 3D Watch
+    // ================================================================== screensaver & 3D Kinetic Sculptures
 
     private final Runnable idleRunnable = new Runnable() {
         @Override
@@ -1275,18 +1348,21 @@ public class MainActivity extends Activity implements Overlay.Host {
         }
     }
 
-    private void showWatchSaverNow() {
-        showSaver(Prefs.SAVER_WATCH_3D);
-    }
-
     private void showSaver(int style) {
         if (saver != null) return;
-        saver = new SaverScene(this, style, prefs.watchFinish());
+        saver = new SaverScene(this, style, prefs.kineticMode(), prefs.kineticFinish(), prefs.watchFinish());
+        saver.setKineticChangeListener(new SaverScene.KineticChangeListener() {
+            @Override
+            public void onKineticChanged(int mode, int finish) {
+                prefs.setKineticMode(mode);
+                prefs.setKineticFinish(finish);
+            }
+        });
         saver.setLayers(backdrop.wall, backdrop.fg, backdrop.clouds);
         saver.setAlpha(0f);
         root.addView(saver, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        saver.animate().alpha(1f).setDuration(750).start();
+        saver.animate().alpha(1f).setDuration(700).start();
         content.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         depthFg.setRunning(false);
         saver.start();
@@ -1550,12 +1626,13 @@ public class MainActivity extends Activity implements Overlay.Host {
         List<TvInputs.Input> inputs = TvInputs.list(this);
         NowPlayingService.Track track = NowPlayingService.queryActive(this);
         String dimLbl = DIMMER_LABELS[Math.floorMod(prefs.dimmerLevel(), DIMMER_LABELS.length)];
-        String finishLbl = MechanicalWatchView.FINISH_NAMES[
-                Math.floorMod(prefs.watchFinish(), MechanicalWatchView.FINISH_NAMES.length)];
+        String stretchLbl = STRETCH_NAMES[Math.floorMod(prefs.clockStretch(), STRETCH_NAMES.length)];
+        String kineticLbl = KineticTimeView.MODE_NAMES[
+                Math.floorMod(prefs.kineticMode(), KineticTimeView.MODE_NAMES.length)];
 
         ControlCenter cc = new ControlCenter(
                 this, backdrop, status, sleepLabel(), dimLbl, currentSourceName(),
-                currentSceneName(), prefs.depthMask(), finishLbl, inputs, track,
+                currentSceneName(), stretchLbl, prefs.depthMask(), kineticLbl, inputs, track,
                 new ControlCenter.Callbacks() {
                     @Override
                     public void onSwitchInput(TvInputs.Input input) {
@@ -1592,6 +1669,14 @@ public class MainActivity extends Activity implements Overlay.Host {
                     }
 
                     @Override
+                    public void onCycleClockStretch() {
+                        int next = (prefs.clockStretch() + 1) % STRETCH_NAMES.length;
+                        prefs.setClockStretch(next);
+                        applyDepthVisualSettings();
+                        Toast.makeText(MainActivity.this, "Clock: " + STRETCH_NAMES[next], Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
                     public void onToggleDepthClouds() {
                         boolean next = !prefs.depthMask();
                         prefs.setDepthMask(next);
@@ -1600,17 +1685,21 @@ public class MainActivity extends Activity implements Overlay.Host {
                     }
 
                     @Override
-                    public void onLaunchWatchScreensaver() {
-                        showWatchSaverNow();
+                    public void onLaunchKineticSaver() {
+                        showSaver(Prefs.SAVER_KINETIC_3D);
                     }
 
                     @Override
-                    public void onCycleWatchFinish() {
-                        int next = (prefs.watchFinish() + 1) % MechanicalWatchView.FINISH_NAMES.length;
-                        prefs.setWatchFinish(next);
-                        Toast.makeText(MainActivity.this,
-                                "Watch: " + MechanicalWatchView.FINISH_NAMES[next], Toast.LENGTH_SHORT).show();
-                        showWatchSaverNow();
+                    public void onCycleKineticMode() {
+                        int next = (prefs.kineticMode() + 1) % KineticTimeView.MODE_NAMES.length;
+                        prefs.setKineticMode(next);
+                        prefs.setSaverStyle(Prefs.SAVER_KINETIC_3D);
+                        showSaver(Prefs.SAVER_KINETIC_3D);
+                    }
+
+                    @Override
+                    public void onOpenAllAppsGrid() {
+                        openAllApps();
                     }
 
                     @Override
@@ -1701,23 +1790,32 @@ public class MainActivity extends Activity implements Overlay.Host {
 
         ArrayList<SettingsSheet.Setting> s = new ArrayList<>();
 
-        s.add(SettingsSheet.Setting.section("3D Mechanical Watch & Screensaver"));
-        s.add(new SettingsSheet.Setting("Screensaver Style",
-                new String[]{"3D Mechanical Watch", "Depth Aerial", "OLED Drift Clock", "Ambient Pan"},
-                Math.floorMod(prefs.saverStyle(), 4),
+        s.add(SettingsSheet.Setting.section("3D Kinetic Time Sculptures & Screensaver"));
+        s.add(new SettingsSheet.Setting("Screensaver Mode",
+                new String[]{"3D Kinetic Sculptures", "Depth Aerial", "3D Tourbillon Watch", "OLED Drift Clock", "Ambient Pan"},
+                Math.floorMod(prefs.saverStyle(), 5),
                 new SettingsSheet.OnChange() {
                     @Override
                     public void onChange(int i) {
                         prefs.setSaverStyle(i);
                     }
                 }));
-        s.add(new SettingsSheet.Setting("3D Watch Finish",
-                MechanicalWatchView.FINISH_NAMES,
-                Math.floorMod(prefs.watchFinish(), MechanicalWatchView.FINISH_NAMES.length),
+        s.add(new SettingsSheet.Setting("3D Kinetic Sculpture",
+                KineticTimeView.MODE_NAMES,
+                Math.floorMod(prefs.kineticMode(), KineticTimeView.MODE_NAMES.length),
                 new SettingsSheet.OnChange() {
                     @Override
                     public void onChange(int i) {
-                        prefs.setWatchFinish(i);
+                        prefs.setKineticMode(i);
+                    }
+                }));
+        s.add(new SettingsSheet.Setting("Sculpture Gallery Finish",
+                KineticTimeView.FINISH_NAMES,
+                Math.floorMod(prefs.kineticFinish(), KineticTimeView.FINISH_NAMES.length),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setKineticFinish(i);
                     }
                 }));
         s.add(new SettingsSheet.Setting("Screensaver Idle Delay",
@@ -1729,7 +1827,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                         prefs.setSaverMin(saverVals[i]);
                     }
                 }));
-        s.add(SettingsSheet.Setting.action("Launch 3D Watch Screensaver Now", new Runnable() {
+        s.add(SettingsSheet.Setting.action("Preview Screensaver Now", new Runnable() {
             @Override
             public void run() {
                 if (!stack.isEmpty()) {
@@ -1743,7 +1841,36 @@ public class MainActivity extends Activity implements Overlay.Host {
             }
         }));
 
-        s.add(SettingsSheet.Setting.section("Aesthetic Wallpapers & Layered Clock"));
+        s.add(SettingsSheet.Setting.section("iOS 26 Stretched Liquid Glass Clock & Wallpapers"));
+        s.add(new SettingsSheet.Setting("Clock Height / Stretch",
+                STRETCH_NAMES, Math.floorMod(prefs.clockStretch(), STRETCH_NAMES.length),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setClockStretch(i);
+                        applyDepthVisualSettings();
+                    }
+                }));
+        s.add(new SettingsSheet.Setting("Clock Glass Material",
+                new String[]{"Liquid Glass (Refractive)", "Ultra Thin Glass", "Editorial Serif Glass", "Crisp Solid"},
+                prefs.clockStyle(),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setClockStyle(i);
+                        applyDepthVisualSettings();
+                    }
+                }));
+        s.add(new SettingsSheet.Setting("Clock Position",
+                new String[]{"Center Depth (Apple)", "Top Left"},
+                prefs.clockLayout(),
+                new SettingsSheet.OnChange() {
+                    @Override
+                    public void onChange(int i) {
+                        prefs.setClockLayout(i);
+                        applyDepthVisualSettings();
+                    }
+                }));
         s.add(new SettingsSheet.Setting("Wallpaper Source",
                 SOURCE_NAMES, Math.floorMod(prefs.wallSource(), SOURCE_NAMES.length),
                 new SettingsSheet.OnChange() {
@@ -1798,26 +1925,6 @@ public class MainActivity extends Activity implements Overlay.Host {
                         applyDepthVisualSettings();
                     }
                 }));
-        s.add(new SettingsSheet.Setting("Clock Style (Translucent Glass)",
-                new String[]{"Glass Bold", "Ultra Thin", "Editorial Serif", "Crisp Light"},
-                prefs.clockStyle(),
-                new SettingsSheet.OnChange() {
-                    @Override
-                    public void onChange(int i) {
-                        prefs.setClockStyle(i);
-                        applyDepthVisualSettings();
-                    }
-                }));
-        s.add(new SettingsSheet.Setting("Clock Position",
-                new String[]{"Center Depth (Apple)", "Top Left"},
-                prefs.clockLayout(),
-                new SettingsSheet.OnChange() {
-                    @Override
-                    public void onChange(int i) {
-                        prefs.setClockLayout(i);
-                        applyDepthVisualSettings();
-                    }
-                }));
         s.add(new SettingsSheet.Setting("Auto-Rotate Wallpaper",
                 new String[]{"Never", "Every 5 min", "Every 15 min", "Every 30 min", "Every hour"},
                 indexOf(rotVals, prefs.rotateMin()),
@@ -1829,7 +1936,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                     }
                 }));
 
-        s.add(SettingsSheet.Setting.section("Animations & Smoothness"));
+        s.add(SettingsSheet.Setting.section("Smoothness, Motion & Audio"));
         s.add(new SettingsSheet.Setting("Effects & Performance",
                 new String[]{"Full (3D Tilt)", "Balanced (60fps)", "Lite"},
                 fxTier,
@@ -1838,13 +1945,12 @@ public class MainActivity extends Activity implements Overlay.Host {
                     public void onChange(int i) {
                         fxTier = i;
                         prefs.setEffectsTier(i);
-                        for (AppTile t : dockTiles) t.setEffectsTier(fxTier);
-                        for (AppTile t : shelfTiles) t.setEffectsTier(fxTier);
+                        for (AppTile t : dockDeck.allTiles()) t.setEffectsTier(fxTier);
                         glow.setOn(prefs.glow() && fxTier != Prefs.FX_LITE);
                         applyDepthVisualSettings();
                     }
                 }));
-        s.add(new SettingsSheet.Setting("3-Plane Dock Parallax",
+        s.add(new SettingsSheet.Setting("2D Depth Camera Parallax",
                 onOff, prefs.parallax() ? 0 : 1,
                 new SettingsSheet.OnChange() {
                     @Override
@@ -1879,7 +1985,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                     }
                 }));
 
-        s.add(SettingsSheet.Setting.section("Weather, Top Shelf & System"));
+        s.add(SettingsSheet.Setting.section("Weather, Layout & System"));
         s.add(new SettingsSheet.Setting("Live Weather",
                 onOff, prefs.weatherOn() ? 0 : 1,
                 new SettingsSheet.OnChange() {
@@ -1901,14 +2007,15 @@ public class MainActivity extends Activity implements Overlay.Host {
                         }
                     }
                 }));
-        s.add(new SettingsSheet.Setting("Top Shelf Row",
-                new String[]{"Auto (Watch Next / Recent)", "Recent Only", "Hidden (Clean Wallpaper)"},
-                prefs.topShelfMode(),
+        s.add(new SettingsSheet.Setting("Middle Shelf Layout",
+                new String[]{"Inside Dock Rows (Clean Sky)", "Continue Watching Above Dock", "Hidden"},
+                Math.floorMod(prefs.topShelfMode(), 3),
                 new SettingsSheet.OnChange() {
                     @Override
                     public void onChange(int i) {
                         prefs.setTopShelfMode(i);
-                        refreshTopShelf();
+                        appsDirty = true;
+                        loadApps();
                     }
                 }));
         s.add(new SettingsSheet.Setting("Night Screen Dimmer",
@@ -1928,7 +2035,7 @@ public class MainActivity extends Activity implements Overlay.Host {
                         prefs.setShowHidden(i == 0);
                     }
                 }));
-        s.add(SettingsSheet.Setting.action("Reset Dock, Hidden & Boot App", new Runnable() {
+        s.add(SettingsSheet.Setting.action("Reset Favorites, Hidden & Boot App", new Runnable() {
             @Override
             public void run() {
                 prefs.resetDock();
@@ -1946,7 +2053,7 @@ public class MainActivity extends Activity implements Overlay.Host {
 
         int photos = Wallpapers.photoFiles(this).length;
         SettingsSheet sheet = new SettingsSheet(this, backdrop,
-                "Settings   \u00B7   M4   \u00B7   " + photos + " local photo" + (photos == 1 ? "" : "s"), s);
+                "Settings   \u00B7   M5   \u00B7   " + photos + " local photo" + (photos == 1 ? "" : "s"), s);
         pushOverlay(sheet, pillSettings);
     }
 
