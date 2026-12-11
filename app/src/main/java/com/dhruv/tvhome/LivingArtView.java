@@ -1026,7 +1026,7 @@ final class LivingArtView extends FrameLayout implements Choreographer.FrameCall
         // 4. QLOCKTWO ARCHITECTURAL WORD MONOLITH ($43,500 Luxury Wall Clock)
         // ==============================================================
 
-        private static final String[] QLOCK_ROWS = {
+        private final String[] QLOCK_ROWS = {
                 "ITLISASAMPM",
                 "ACQUARTERDC",
                 "TWENTYFIVEX",
